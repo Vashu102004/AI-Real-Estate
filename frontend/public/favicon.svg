@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="estateiq-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#134E4A" />
+    </linearGradient>
+    <linearGradient id="estateiq-accent" x1="16" y1="14" x2="50" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2DD4BF" />
+      <stop offset="100%" stop-color="#0D9488" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#estateiq-bg)" />
+  <!-- Architectural roofline + structural base -->
+  <path
+    d="M14 31L32 16L50 31"
+    stroke="#FFFFFF"
+    stroke-width="3.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M20 27.5V46C20 47.6569 21.3431 49 23 49H41C42.6569 49 44 47.6569 44 46V27.5"
+    stroke="#CBD5E1"
+    stroke-width="3"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Intelligence / AI 4-point spark + location core inside home -->
+  <path
+    d="M32 25.5C32.9 30.2 34.8 32.1 39.5 33C34.8 33.9 32.9 35.8 32 40.5C31.1 35.8 29.2 33.9 24.5 33C29.2 32.1 31.1 30.2 32 25.5Z"
+    fill="url(#estateiq-accent)"
+  />
+  <!-- Subtle foundation line -->
+  <circle cx="48" cy="16" r="3" fill="#2DD4BF" />
+</svg>

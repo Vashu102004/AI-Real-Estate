@@ -7,7 +7,7 @@ export default function Navbar({ favouritesCount = 0, onOpenAuthPreview }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navItems = [
-    { label: 'Explore', to: '/' },
+    { label: 'Explore', to: '/properties' },
     { label: 'Buy', to: '/?purpose=Buy' },
     { label: 'Rent', to: '/?purpose=Rent' },
     { label: 'AI & Maps', to: '/#ai-intelligence' },

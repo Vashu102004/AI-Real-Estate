@@ -1,9 +1,13 @@
 import React, { useState } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+
 import Navbar from './components/common/Navbar';
 import Footer from './components/common/Footer';
 import PreviewActionModal from './components/common/PreviewActionModal';
+
 import HomePage from './pages/HomePage';
+import PropertiesPage from './pages/PropertiesPage';
+import PropertyDetailsPage from './pages/PropertyDetailsPage';
 
 export default function App() {
   const [favourites, setFavourites] = useState([]);
@@ -20,6 +24,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <div className="flex min-h-screen flex-col bg-surface-50 text-ink-900">
+
         <Navbar
           favouritesCount={favourites.length}
           onOpenAuthPreview={(mode) => setModalMode(mode)}
@@ -27,6 +32,7 @@ export default function App() {
 
         <div className="flex-1">
           <Routes>
+
             <Route
               path="/"
               element={
@@ -38,15 +44,26 @@ export default function App() {
               }
             />
             <Route
-              path="*"
+              path="/properties"
               element={
-                <HomePage
+                <PropertiesPage
                   favourites={favourites}
                   onToggleFavourite={handleToggleFavourite}
-                  onOpenAuthPreview={(mode) => setModalMode(mode)}
                 />
               }
             />
+
+            <Route
+              path="/properties/:id"
+              element={<PropertyDetailsPage />}
+            />
+
+
+            <Route
+              path="*"
+              element={<HomePage />}
+            />
+
           </Routes>
         </div>
 
@@ -57,6 +74,7 @@ export default function App() {
           favouritesCount={favourites.length}
           onClose={() => setModalMode(null)}
         />
+
       </div>
     </BrowserRouter>
   );

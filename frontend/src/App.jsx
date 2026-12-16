@@ -8,6 +8,7 @@ import PreviewActionModal from './components/common/PreviewActionModal';
 import HomePage from './pages/HomePage';
 import PropertiesPage from './pages/PropertiesPage';
 import PropertyDetailsPage from './pages/PropertyDetailsPage';
+import AdminDashboard from './pages/AdminDashboard';
 
 export default function App() {
   const [favourites, setFavourites] = useState([]);
@@ -43,6 +44,7 @@ export default function App() {
                 />
               }
             />
+
             <Route
               path="/properties"
               element={
@@ -58,6 +60,11 @@ export default function App() {
               element={<PropertyDetailsPage />}
             />
 
+            {/* Admin Dashboard */}
+            <Route
+              path="/admin/enquiries"
+              element={<AdminDashboard />}
+            />
 
             <Route
               path="*"

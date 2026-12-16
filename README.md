@@ -1,24 +1,32 @@
 # 🏡 EstateIQ – AI-Powered Real Estate Management Platform
 
-EstateIQ is a full-stack, AI-powered real estate platform designed to simplify property buying, selling, and renting.
+EstateIQ is a full-stack AI-powered real estate management platform designed to simplify property discovery, buying, selling, and renting.
 
-It will provide intelligent property recommendations, advanced search, interactive maps, and AI-powered assistance.
+The platform aims to provide an intelligent and user-friendly experience through advanced property search, AI-powered recommendations, and seamless communication between property owners and customers.
 
-## 🚧 Project Status
+## 🚀 Project Status
 
 **Currently In Development**
 
-This project is actively being developed. New features and improvements will be added progressively.
+EstateIQ is actively being developed. New features and improvements are being implemented progressively.
 
-## ✨ Planned Features
+## ✨ Implemented Features
 
-- 🏠 Browse properties for buying and renting.
-- 🔍 Advanced property search and filters.
+- 🏠 Property listing and details pages.
+- 🔍 Property browsing.
+- 📩 Customer property enquiry system.
+- 📊 Admin enquiry dashboard.
+- 🔄 Enquiry status management (New, Contacted, Closed).
+- 🗑️ Delete customer enquiries.
+- 🗄️ MongoDB database integration.
+
+## 🔮 Planned Features
+
 - 👤 User, Owner, and Admin dashboards.
 - ❤️ Save and manage favourite properties.
-- 📩 Property enquiries and communication.
-- 📸 Property listing with image uploads.
-- 🗺️ Google Maps integration and location-based search.
+- 📸 Property image uploads.
+- 🔍 Advanced search and filters.
+- 🗺️ Google Maps integration.
 - 🤖 AI-powered property recommendations.
 - ✍️ AI-generated property descriptions.
 - 💬 AI Real Estate Assistant.
@@ -26,27 +34,41 @@ This project is actively being developed. New features and improvements will be 
 
 ## 🛠️ Tech Stack
 
-**Frontend:**
+### Frontend
 - React.js
 - Vite
 - Tailwind CSS
 - React Router
 - Lucide React
 
-**Backend:**
+### Backend
 - Node.js
 - Express.js
 - MongoDB
 - Mongoose
 
-**AI & Integrations:**
+### AI & Integrations
 - Google Gemini API
 - Google Maps Platform
 - Cloudinary
 
-**Tools & Deployment:**
+### Tools & Deployment
 - Git & GitHub
 - VS Code
 - Vercel
 - Render
 - MongoDB Atlas
+
+## 🎯 Project Goal
+
+To build a modern, scalable, and intelligent real estate platform that makes property discovery and management easier through technology and AI.
+
+## 👨‍💻 Developer
+
+**Vashu Patel**
+
+Integrated MCA Student | Aspiring Full Stack Developer
+
+---
+
+⭐ If you find this project interesting, feel free to explore the repository!

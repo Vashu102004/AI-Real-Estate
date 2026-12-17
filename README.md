@@ -72,3 +72,16 @@ Integrated MCA Student | Aspiring Full Stack Developer
 ---
 
 ⭐ If you find this project interesting, feel free to explore the repository!
+
+
+
+
+No.	Task	Status
+1	User MongoDB Model	⏳
+2	User Registration API	⏳
+3	Password Hashing using bcrypt	⏳
+4	User Login API	⏳
+5	JWT Authentication	⏳
+6	Protected Routes	⏳
+7	Frontend Login & Register Pages	⏳
+8	Testing	⏳

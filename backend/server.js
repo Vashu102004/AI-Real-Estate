@@ -6,6 +6,7 @@ const connectDB = require("./config/db");
 dotenv.config();
 
 const enquiryRoutes = require("./routes/enquiryRoutes");
+const authRoutes = require("./routes/authRoutes");
 
 const app = express();
 
@@ -17,6 +18,9 @@ connectDB();
 
 // Enquiry Routes
 app.use("/api/enquiries", enquiryRoutes);
+
+// Authentication Routes
+app.use("/api/auth", authRoutes);
 
 // Test Route
 app.get("/", (req, res) => {

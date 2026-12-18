@@ -1,6 +1,7 @@
 const express = require("express");
-
 const router = express.Router();
+
+const authMiddleware = require("../middleware/authMiddleware");
 
 const {
     createEnquiry,
@@ -9,16 +10,18 @@ const {
     deleteEnquiry,
 } = require("../controllers/enquiryController");
 
+// Protected Routes
+
 // POST - Create New Enquiry
-router.post("/", createEnquiry);
+router.post("/", authMiddleware, createEnquiry);
 
 // GET - Fetch All Enquiries
-router.get("/", getEnquiries);
+router.get("/", authMiddleware, getEnquiries);
 
 // PUT - Update Enquiry Status
-router.put("/:id", updateEnquiryStatus);
+router.put("/:id", authMiddleware, updateEnquiryStatus);
 
 // DELETE - Delete Enquiry
-router.delete("/:id", deleteEnquiry);
+router.delete("/:id", authMiddleware, deleteEnquiry);
 
 module.exports = router;

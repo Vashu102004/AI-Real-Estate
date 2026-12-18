@@ -3,13 +3,15 @@ const mongoose = require("mongoose");
 const enquirySchema = new mongoose.Schema(
     {
         propertyId: {
-            type: String,
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "Property",
             required: true,
         },
 
         propertyTitle: {
             type: String,
             required: true,
+            trim: true,
         },
 
         name: {
@@ -27,11 +29,13 @@ const enquirySchema = new mongoose.Schema(
         phone: {
             type: String,
             required: true,
+            trim: true,
         },
 
         message: {
             type: String,
             required: true,
+            trim: true,
         },
 
         status: {

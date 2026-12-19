@@ -20,10 +20,32 @@ const userSchema = new mongoose.Schema({
         required: true
     },
 
+    phone: {
+        type: String,
+        trim: true,
+        default: ''
+    },
+
+    city: {
+        type: String,
+        trim: true,
+        default: 'Indore'
+    },
+
     role: {
         type: String,
         enum: ['user', 'owner', 'admin'],
         default: 'user'
+    },
+
+    favourites: [{
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Property'
+    }],
+
+    isActive: {
+        type: Boolean,
+        default: true
     }
 
 }, { timestamps: true });

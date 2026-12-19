@@ -2,21 +2,33 @@ const User = require('../models/User');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
-// User Registration
+const ALLOWED_SIGNUP_ROLES = ['user', 'owner'];
+
+// User / Owner Registration
 const registerUser = async (req, res) => {
     try {
-        const { name, email, password } = req.body;
+        const { name, email, password, role } = req.body;
 
         if (!name || !email || !password) {
             return res.status(400).json({
                 success: false,
-                message: 'All fields are required'
+                message: 'Name, email, and password are required'
             });
         }
 
-        const existingUser = await User.findOne({
-            email: email.trim().toLowerCase()
-        });
+        const normalizedEmail = email.trim().toLowerCase();
+        const requestedRole = typeof role === 'string' && role.trim()
+            ? role.trim().toLowerCase()
+            : 'user';
+
+        if (!ALLOWED_SIGNUP_ROLES.includes(requestedRole)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid role. Allowed registration roles are user and owner.'
+            });
+        }
+
+        const existingUser = await User.findOne({ email: normalizedEmail });
 
         if (existingUser) {
             return res.status(400).json({
@@ -28,9 +40,10 @@ const registerUser = async (req, res) => {
         const hashedPassword = await bcrypt.hash(password, 10);
 
         const user = await User.create({
-            name,
-            email: email.trim().toLowerCase(),
-            password: hashedPassword
+            name: name.trim(),
+            email: normalizedEmail,
+            password: hashedPassword,
+            role: requestedRole
         });
 
         return res.status(201).json({
@@ -43,8 +56,14 @@ const registerUser = async (req, res) => {
                 role: user.role
             }
         });
-
     } catch (error) {
+        if (error.name === 'ValidationError') {
+            return res.status(400).json({
+                success: false,
+                message: error.message
+            });
+        }
+
         return res.status(500).json({
             success: false,
             message: error.message
@@ -52,7 +71,7 @@ const registerUser = async (req, res) => {
     }
 };
 
-// User Login
+// User / Owner / Admin Login
 const loginUser = async (req, res) => {
     try {
         const { email, password } = req.body;
@@ -65,16 +84,8 @@ const loginUser = async (req, res) => {
         }
 
         const normalizedEmail = email.trim().toLowerCase();
+        const user = await User.findOne({ email: normalizedEmail });
 
-        const user = await User.findOne({
-            email: normalizedEmail
-        });
-
-        console.log("Email received:", normalizedEmail);
-        console.log("User found:", !!user);
-        console.log("User Email:", user.email);
-        console.log("User Role:", user.role);
-        console.log("User ID:", user._id);
         if (!user) {
             return res.status(401).json({
                 success: false,
@@ -82,12 +93,7 @@ const loginUser = async (req, res) => {
             });
         }
 
-        const isPasswordCorrect = await bcrypt.compare(
-            password,
-            user.password
-        );
-
-        console.log("Password matched:", isPasswordCorrect);
+        const isPasswordCorrect = await bcrypt.compare(password, user.password);
 
         if (!isPasswordCorrect) {
             return res.status(401).json({
@@ -100,10 +106,12 @@ const loginUser = async (req, res) => {
             throw new Error('JWT_SECRET is missing in .env');
         }
 
+        const normalizedRole = (user.role || 'user').trim().toLowerCase();
+
         const token = jwt.sign(
             {
-                id: user._id,
-                role: user.role
+                id: user._id.toString(),
+                role: normalizedRole
             },
             process.env.JWT_SECRET,
             {
@@ -119,10 +127,9 @@ const loginUser = async (req, res) => {
                 id: user._id,
                 name: user.name,
                 email: user.email,
-                role: user.role
+                role: normalizedRole
             }
         });
-
     } catch (error) {
         return res.status(500).json({
             success: false,
@@ -131,9 +138,24 @@ const loginUser = async (req, res) => {
     }
 };
 
-// Temporary Password Reset
+// Get Current Authenticated User
+const getMe = async (req, res) => {
+    return res.status(200).json({
+        success: true,
+        data: req.user
+    });
+};
+
+// Temporary Password Reset (disabled in production)
 const resetPassword = async (req, res) => {
     try {
+        if (process.env.NODE_ENV === 'production') {
+            return res.status(404).json({
+                success: false,
+                message: 'Route not available'
+            });
+        }
+
         const { email, newPassword } = req.body;
 
         if (!email || !newPassword) {
@@ -162,7 +184,6 @@ const resetPassword = async (req, res) => {
             success: true,
             message: 'Password updated successfully'
         });
-
     } catch (error) {
         return res.status(500).json({
             success: false,
@@ -174,5 +195,6 @@ const resetPassword = async (req, res) => {
 module.exports = {
     registerUser,
     loginUser,
+    getMe,
     resetPassword
 };

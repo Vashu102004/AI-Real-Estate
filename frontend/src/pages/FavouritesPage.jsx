@@ -1,0 +1,97 @@
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Heart, ArrowRight } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { apiRequest } from '../services/api';
+import { DEMO_PROPERTIES } from '../data/demoProperties';
+import { normalizeProperty } from '../utils/propertyMapper';
+import PropertyCard from '../components/property/PropertyCard';
+
+export default function FavouritesPage() {
+  const { isAuthenticated, favourites, toggleFavourite } = useAuth();
+  const navigate = useNavigate();
+  const [dbFavourites, setDbFavourites] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setDbFavourites([]);
+      return;
+    }
+    let mounted = true;
+    (async () => {
+      try {
+        setLoading(true);
+        const res = await apiRequest('/users/favourites');
+        if (mounted) {
+          setDbFavourites((res.properties || []).map(normalizeProperty));
+        }
+      } catch {
+        // Ignore if unreachable
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, [isAuthenticated, favourites]);
+
+  const demoSaved = DEMO_PROPERTIES.filter((p) => favourites.includes(p.id)).map(normalizeProperty);
+  const combined = [
+    ...dbFavourites,
+    ...demoSaved.filter((d) => !dbFavourites.some((db) => db.id === d.id)),
+  ];
+
+  return (
+    <main className="min-h-screen bg-surface-50 px-4 py-12 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-brand-600">
+              Saved Collection
+            </p>
+            <h1 className="mt-1 text-3xl font-extrabold text-ink-900">
+              Favourite Properties ({combined.length})
+            </h1>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => navigate('/properties')}
+            className="inline-flex items-center gap-2 rounded-xl bg-ink-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-700"
+          >
+            Explore More
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+
+        {loading ? (
+          <div className="mt-8 rounded-2xl bg-white p-12 text-center text-sm text-ink-500">
+            Loading saved properties...
+          </div>
+        ) : combined.length === 0 ? (
+          <div className="mt-8 rounded-3xl border border-dashed border-surface-200 bg-white p-14 text-center">
+            <Heart className="mx-auto h-12 w-12 text-ink-300" />
+            <h2 className="mt-4 text-lg font-bold text-ink-900">No saved properties yet</h2>
+            <p className="mt-1 text-sm text-ink-500">
+              Tap the heart icon on any listing to save and compare it later.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {combined.map((prop) => (
+              <PropertyCard
+                key={prop.id}
+                property={prop}
+                isFavourite={favourites.includes(prop.id)}
+                onToggleFavourite={toggleFavourite}
+                onSelectProperty={(p) => navigate(`/properties/${p.id}`)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}

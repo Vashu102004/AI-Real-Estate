@@ -5,25 +5,33 @@ const authMiddleware = require('../middleware/authMiddleware');
 const adminMiddleware = require('../middleware/adminMiddleware');
 
 const {
+    getAdminStats,
     getAllPropertiesAdmin,
     getPendingProperties,
     approveProperty,
-    rejectProperty
+    rejectProperty,
+    deletePropertyAdmin,
+    getAllUsers,
+    updateUserAdmin,
+    deleteUserAdmin
 } = require('../controllers/adminController');
 
 // All routes require Admin Authentication
 router.use(authMiddleware, adminMiddleware);
 
-// Get All Properties
+// Dashboard Stats & Analytics
+router.get('/stats', getAdminStats);
+
+// Properties Management
 router.get('/properties', getAllPropertiesAdmin);
-
-// Get Pending Properties
 router.get('/properties/pending', getPendingProperties);
-
-// Approve Property
 router.put('/properties/:id/approve', approveProperty);
-
-// Reject Property
 router.put('/properties/:id/reject', rejectProperty);
+router.delete('/properties/:id', deletePropertyAdmin);
+
+// User Management
+router.get('/users', getAllUsers);
+router.patch('/users/:id', updateUserAdmin);
+router.delete('/users/:id', deleteUserAdmin);
 
 module.exports = router;

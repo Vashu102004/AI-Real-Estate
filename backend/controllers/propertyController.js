@@ -1,6 +1,115 @@
+const mongoose = require('mongoose');
 const Property = require('../models/Property');
+const Enquiry = require('../models/Enquiry');
 
-// Add Property
+function escapeRegex(value) {
+    return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// Build MongoDB filter object for approved public property queries
+function buildPropertyFilter(queryParams = {}) {
+    const filter = { status: 'Approved' };
+
+    const {
+        q,
+        search,
+        city,
+        location,
+        listingType,
+        propertyType,
+        minPrice,
+        maxPrice,
+        bedrooms,
+        bathrooms,
+        minArea,
+        maxArea,
+        availabilityStatus
+    } = queryParams;
+
+    const searchText = (q || search || '').trim();
+    if (searchText) {
+        const regex = new RegExp(escapeRegex(searchText), 'i');
+        filter.$or = [
+            { title: regex },
+            { city: regex },
+            { location: regex },
+            { description: regex },
+            { propertyType: regex }
+        ];
+    }
+
+    if (city && city.trim() && city.trim().toLowerCase() !== 'all') {
+        filter.city = new RegExp(escapeRegex(city.trim()), 'i');
+    }
+
+    if (location && location.trim()) {
+        filter.location = new RegExp(escapeRegex(location.trim()), 'i');
+    }
+
+    if (listingType && ['Buy', 'Rent'].includes(listingType)) {
+        filter.listingType = listingType;
+    }
+
+    if (propertyType && propertyType.trim() && propertyType.trim().toLowerCase() !== 'all') {
+        const typeVal = propertyType.trim();
+        if (typeVal.toLowerCase() === 'residential') {
+            filter.propertyType = { $in: ['House', 'Flat'] };
+        } else {
+            filter.propertyType = typeVal;
+        }
+    }
+
+    if (availabilityStatus && ['Available', 'Sold', 'Rented'].includes(availabilityStatus)) {
+        filter.availabilityStatus = availabilityStatus;
+    }
+
+    if (minPrice !== undefined && minPrice !== '') {
+        const minP = Number(minPrice);
+        if (!Number.isNaN(minP)) {
+            filter.price = { ...(filter.price || {}), $gte: minP };
+        }
+    }
+
+    if (maxPrice !== undefined && maxPrice !== '') {
+        const maxP = Number(maxPrice);
+        if (!Number.isNaN(maxP)) {
+            filter.price = { ...(filter.price || {}), $lte: maxP };
+        }
+    }
+
+    if (bedrooms !== undefined && bedrooms !== '' && bedrooms !== 'all') {
+        if (String(bedrooms).endsWith('+')) {
+            const num = Number(String(bedrooms).replace('+', ''));
+            if (!Number.isNaN(num)) filter.bedrooms = { $gte: num };
+        } else {
+            const num = Number(bedrooms);
+            if (!Number.isNaN(num)) filter.bedrooms = { $gte: num };
+        }
+    }
+
+    if (bathrooms !== undefined && bathrooms !== '' && bathrooms !== 'all') {
+        const num = Number(String(bathrooms).replace('+', ''));
+        if (!Number.isNaN(num)) filter.bathrooms = { $gte: num };
+    }
+
+    if (minArea !== undefined && minArea !== '') {
+        const minA = Number(minArea);
+        if (!Number.isNaN(minA)) {
+            filter.area = { ...(filter.area || {}), $gte: minA };
+        }
+    }
+
+    if (maxArea !== undefined && maxArea !== '') {
+        const maxA = Number(maxArea);
+        if (!Number.isNaN(maxA)) {
+            filter.area = { ...(filter.area || {}), $lte: maxA };
+        }
+    }
+
+    return filter;
+}
+
+// Add Property (Owner Only)
 const addProperty = async (req, res) => {
     try {
         if (req.user.role !== 'owner') {
@@ -16,10 +125,15 @@ const addProperty = async (req, res) => {
             propertyType,
             listingType,
             price,
+            city,
             location,
             area,
             bedrooms,
             bathrooms,
+            furnishing,
+            parking,
+            nearbyHighlight,
+            coordinates,
             amenities,
             images
         } = req.body;
@@ -30,45 +144,181 @@ const addProperty = async (req, res) => {
             propertyType,
             listingType,
             price,
+            city: city || 'Indore',
             location,
             area,
             bedrooms,
             bathrooms,
+            furnishing,
+            parking,
+            nearbyHighlight,
+            coordinates,
             amenities,
             images,
             owner: req.user.id,
-            status: 'Pending'
+            status: 'Pending',
+            availabilityStatus: 'Available'
         });
 
-        res.status(201).json({
+        return res.status(201).json({
             success: true,
             message: 'Property added successfully. Waiting for admin approval.',
             property
         });
-
     } catch (error) {
-        res.status(500).json({
+        if (error.name === 'ValidationError') {
+            return res.status(400).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        return res.status(500).json({
             success: false,
             message: error.message
         });
     }
 };
 
-// Get All Approved Properties (Public)
-const getAllProperties = async (req, res) => {
+// Get Owner Dashboard Statistics
+const getOwnerStats = async (req, res) => {
     try {
-        const properties = await Property.find({
-            status: 'Approved'
-        }).populate('owner', 'name email');
+        const ownerProperties = await Property.find({ owner: req.user.id }).select('_id status availabilityStatus');
+        const propertyIds = ownerProperties.map((p) => p._id);
 
-        res.status(200).json({
+        const totalProperties = ownerProperties.length;
+        const approvedProperties = ownerProperties.filter((p) => p.status === 'Approved').length;
+        const pendingProperties = ownerProperties.filter((p) => p.status === 'Pending').length;
+        const rejectedProperties = ownerProperties.filter((p) => p.status === 'Rejected').length;
+        const soldOrRentedProperties = ownerProperties.filter(
+            (p) => p.availabilityStatus === 'Sold' || p.availabilityStatus === 'Rented'
+        ).length;
+
+        const enquiries = propertyIds.length > 0
+            ? await Enquiry.find({ propertyId: { $in: propertyIds } }).select('status')
+            : [];
+
+        const totalEnquiries = enquiries.length;
+        const newEnquiries = enquiries.filter((e) => e.status === 'New').length;
+
+        return res.status(200).json({
+            success: true,
+            data: {
+                totalProperties,
+                approvedProperties,
+                pendingProperties,
+                rejectedProperties,
+                soldOrRentedProperties,
+                totalEnquiries,
+                newEnquiries
+            }
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+// Get Owner's Own Properties (All Statuses)
+const getMyProperties = async (req, res) => {
+    try {
+        const properties = await Property.find({ owner: req.user.id })
+            .sort({ createdAt: -1 });
+
+        return res.status(200).json({
             success: true,
             count: properties.length,
             properties
         });
-
     } catch (error) {
-        res.status(500).json({
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+// Get Owner's Single Property (Any Status)
+const getMySingleProperty = async (req, res) => {
+    try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid property ID'
+            });
+        }
+
+        const property = await Property.findById(req.params.id);
+
+        if (!property) {
+            return res.status(404).json({
+                success: false,
+                message: 'Property not found'
+            });
+        }
+
+        if (property.owner.toString() !== req.user.id) {
+            return res.status(403).json({
+                success: false,
+                message: 'You are not authorized to view this property'
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            property
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+// Get All Approved Properties with Search, Filters, Sorting & Pagination (Public)
+const getAllProperties = async (req, res) => {
+    try {
+        const filter = buildPropertyFilter(req.query);
+
+        const sortParam = (req.query.sort || 'latest').toLowerCase();
+        const sortMap = {
+            latest: { createdAt: -1 },
+            price_asc: { price: 1, createdAt: -1 },
+            price_desc: { price: -1, createdAt: -1 },
+            area_desc: { area: -1, createdAt: -1 }
+        };
+        const sortOption = sortMap[sortParam] || sortMap.latest;
+
+        const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
+        const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+        const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 12));
+
+        let query = Property.find(filter)
+            .populate('owner', 'name email phone')
+            .sort(sortOption);
+
+        if (hasPagination) {
+            query = query.skip((page - 1) * limit).limit(limit);
+        }
+
+        const properties = await query;
+        const total = hasPagination
+            ? await Property.countDocuments(filter)
+            : properties.length;
+
+        return res.status(200).json({
+            success: true,
+            count: properties.length,
+            total,
+            page: hasPagination ? page : 1,
+            totalPages: hasPagination ? Math.max(1, Math.ceil(total / limit)) : 1,
+            properties
+        });
+    } catch (error) {
+        return res.status(500).json({
             success: false,
             message: error.message
         });
@@ -78,10 +328,17 @@ const getAllProperties = async (req, res) => {
 // Get Single Approved Property (Public)
 const getSingleProperty = async (req, res) => {
     try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid property ID'
+            });
+        }
+
         const property = await Property.findOne({
             _id: req.params.id,
             status: 'Approved'
-        }).populate('owner', 'name email');
+        }).populate('owner', 'name email phone');
 
         if (!property) {
             return res.status(404).json({
@@ -90,22 +347,28 @@ const getSingleProperty = async (req, res) => {
             });
         }
 
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
             property
         });
-
     } catch (error) {
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: error.message
         });
     }
 };
 
-// Update Property
+// Update Property (Owner Only)
 const updateProperty = async (req, res) => {
     try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid property ID'
+            });
+        }
+
         const property = await Property.findById(req.params.id);
 
         if (!property) {
@@ -128,12 +391,18 @@ const updateProperty = async (req, res) => {
             'propertyType',
             'listingType',
             'price',
+            'city',
             'location',
             'area',
             'bedrooms',
             'bathrooms',
+            'furnishing',
+            'parking',
+            'nearbyHighlight',
+            'coordinates',
             'amenities',
-            'images'
+            'images',
+            'availabilityStatus'
         ];
 
         allowedFields.forEach((field) => {
@@ -142,28 +411,49 @@ const updateProperty = async (req, res) => {
             }
         });
 
-        // Updated property needs admin approval again
+        // Updated property content needs admin approval again
         property.status = 'Pending';
 
         await property.save();
 
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
             message: 'Property updated successfully. Waiting for admin approval.',
             property
         });
-
     } catch (error) {
-        res.status(500).json({
+        if (error.name === 'ValidationError') {
+            return res.status(400).json({
+                success: false,
+                message: error.message
+            });
+        }
+
+        return res.status(500).json({
             success: false,
             message: error.message
         });
     }
 };
 
-// Delete Property
-const deleteProperty = async (req, res) => {
+// Update Owner Property Availability Status (Available / Sold / Rented)
+const updatePropertyAvailability = async (req, res) => {
     try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid property ID'
+            });
+        }
+
+        const { availabilityStatus } = req.body;
+        if (!['Available', 'Sold', 'Rented'].includes(availabilityStatus)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid availability status. Allowed: Available, Sold, Rented.'
+            });
+        }
+
         const property = await Property.findById(req.params.id);
 
         if (!property) {
@@ -176,19 +466,64 @@ const deleteProperty = async (req, res) => {
         if (property.owner.toString() !== req.user.id) {
             return res.status(403).json({
                 success: false,
+                message: 'You are not authorized to update this property status'
+            });
+        }
+
+        property.availabilityStatus = availabilityStatus;
+        await property.save();
+
+        return res.status(200).json({
+            success: true,
+            message: `Property marked as ${availabilityStatus}`,
+            property
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+// Delete Property (Owner of Property or Admin)
+const deleteProperty = async (req, res) => {
+    try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid property ID'
+            });
+        }
+
+        const property = await Property.findById(req.params.id);
+
+        if (!property) {
+            return res.status(404).json({
+                success: false,
+                message: 'Property not found'
+            });
+        }
+
+        const isOwner = property.owner.toString() === req.user.id;
+        const isAdmin = req.user.role === 'admin';
+
+        if (!isOwner && !isAdmin) {
+            return res.status(403).json({
+                success: false,
                 message: 'You are not authorized to delete this property'
             });
         }
 
+        await Enquiry.deleteMany({ propertyId: property._id });
         await property.deleteOne();
 
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
             message: 'Property deleted successfully'
         });
-
     } catch (error) {
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
             message: error.message
         });
@@ -196,9 +531,14 @@ const deleteProperty = async (req, res) => {
 };
 
 module.exports = {
+    buildPropertyFilter,
     addProperty,
+    getOwnerStats,
+    getMyProperties,
+    getMySingleProperty,
     getAllProperties,
     getSingleProperty,
     updateProperty,
+    updatePropertyAvailability,
     deleteProperty
 };

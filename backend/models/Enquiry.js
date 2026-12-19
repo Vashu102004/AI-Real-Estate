@@ -8,6 +8,12 @@ const enquirySchema = new mongoose.Schema(
             required: true,
         },
 
+        userId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            default: null,
+        },
+
         propertyTitle: {
             type: String,
             required: true,
@@ -24,6 +30,7 @@ const enquirySchema = new mongoose.Schema(
             type: String,
             required: true,
             trim: true,
+            lowercase: true,
         },
 
         phone: {

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Search,
   Sparkles,
@@ -19,7 +20,9 @@ import {
 import Badge from '../components/common/Badge';
 import PropertyCard from '../components/property/PropertyCard';
 import PlotCalculator from '../components/property/PlotCalculator';
-import PropertyPreviewModal from '../components/property/PropertyPreviewModal';
+import CompareModal from '../components/property/CompareModal';
+import { useAuth } from '../context/AuthContext';
+import { normalizeProperty } from '../utils/propertyMapper';
 import {
   DEMO_PROPERTIES,
   PROPERTY_CATEGORIES,
@@ -34,16 +37,21 @@ const CATEGORY_ICONS = {
   rental: BedDouble,
 };
 
-export default function HomePage({ favourites = [], onToggleFavourite, onOpenAuthPreview }) {
+export default function HomePage() {
+  const navigate = useNavigate();
+  const { favourites, toggleFavourite, isAuthenticated } = useAuth();
+
   const [purpose, setPurpose] = useState('All');
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [comparedIds, setComparedIds] = useState([]);
-  const [selectedProperty, setSelectedProperty] = useState(null);
+  const [compareOpen, setCompareOpen] = useState(false);
+
+  const normalizedDemos = useMemo(() => DEMO_PROPERTIES.map(normalizeProperty), []);
 
   const filteredProperties = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return DEMO_PROPERTIES.filter((item) => {
+    return normalizedDemos.filter((item) => {
       const matchesPurpose = purpose === 'All' || item.purpose === purpose;
       const matchesCategory = activeCategory === 'all' || item.category === activeCategory;
       const matchesQuery =
@@ -55,11 +63,11 @@ export default function HomePage({ favourites = [], onToggleFavourite, onOpenAut
         item.purpose.toLowerCase().includes(q);
       return matchesPurpose && matchesCategory && matchesQuery;
     });
-  }, [purpose, activeCategory, searchQuery]);
+  }, [purpose, activeCategory, searchQuery, normalizedDemos]);
 
   const comparedProperties = useMemo(
-    () => DEMO_PROPERTIES.filter((p) => comparedIds.includes(p.id)),
-    [comparedIds]
+    () => normalizedDemos.filter((p) => comparedIds.includes(p.id)),
+    [comparedIds, normalizedDemos]
   );
 
   const handleToggleCompare = (id) => {
@@ -68,6 +76,13 @@ export default function HomePage({ favourites = [], onToggleFavourite, onOpenAut
       if (prev.length >= 3) return [...prev.slice(1), id];
       return [...prev, id];
     });
+  };
+
+  const handleHeroSearch = () => {
+    const params = new URLSearchParams();
+    if (searchQuery.trim()) params.set('q', searchQuery.trim());
+    if (purpose !== 'All') params.set('listingType', purpose);
+    navigate(`/properties?${params.toString()}`);
   };
 
   return (
@@ -91,7 +106,7 @@ export default function HomePage({ favourites = [], onToggleFavourite, onOpenAut
               </Badge>
               <Badge variant="neutral">
                 <MapPin className="h-3.5 w-3.5 text-brand-600" />
-                Indore-First Demo Edition
+                Indore-First Full-Stack Edition
               </Badge>
             </div>
 
@@ -103,8 +118,8 @@ export default function HomePage({ favourites = [], onToggleFavourite, onOpenAut
             </h1>
 
             <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-ink-500 sm:text-lg">
-              Explore Buy, Rent, Commercial, and Land listings across Indore with structured search,
-              deterministic plot math, and grounded location insights.
+              Explore Buy, Rent, Commercial, and Land listings with AI Smart Search,
+              deterministic plot math, Google Maps, and instant owner enquiries.
             </p>
           </div>
 
@@ -130,7 +145,7 @@ export default function HomePage({ favourites = [], onToggleFavourite, onOpenAut
 
               <span className="hidden items-center gap-1.5 text-xs font-semibold text-brand-700 sm:inline-flex">
                 <Sparkles className="h-3.5 w-3.5" />
-                Natural-language filter preview
+                Natural-language AI Smart Search
               </span>
             </div>
 
@@ -141,6 +156,7 @@ export default function HomePage({ favourites = [], onToggleFavourite, onOpenAut
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleHeroSearch()}
                   placeholder="Try: Vijay Nagar, Super Corridor, Villa, Plot, Office..."
                   className="w-full rounded-2xl border border-surface-200 bg-surface-50 py-3 pl-10 pr-9 text-sm font-medium text-ink-900 placeholder:text-ink-400 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                 />
@@ -156,16 +172,16 @@ export default function HomePage({ favourites = [], onToggleFavourite, onOpenAut
                 )}
               </div>
 
-              <a
-                href="#featured-listings"
+              <button
+                type="button"
+                onClick={handleHeroSearch}
                 className="inline-flex items-center justify-center gap-2 rounded-2xl bg-brand-600 px-6 py-3 text-sm font-bold text-white shadow-sm transition-all hover:bg-brand-700 active:scale-[0.99]"
               >
                 <Sparkles className="h-4 w-4" />
                 Explore Listings
-              </a>
+              </button>
             </div>
 
-            {/* Clickable AI Search Prompts */}
             <div className="mt-3 flex flex-wrap items-center gap-2 pt-1">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">
                 Try prompt:
@@ -192,12 +208,11 @@ export default function HomePage({ favourites = [], onToggleFavourite, onOpenAut
             </div>
           </div>
 
-          {/* Quick stats */}
           <div className="mx-auto mt-10 grid max-w-3xl grid-cols-2 gap-4 sm:grid-cols-4">
             {[
               { value: 'Buy + Rent', label: 'Unified Listing Model' },
               { value: '4 Categories', label: 'Residential, Land, Commercial, PG' },
-              { value: 'Indore-First', label: 'Local Sample Portfolio' },
+              { value: 'AI + Maps', label: 'Gemini Search & Google Maps' },
               { value: '3 Portals', label: 'User, Owner & Admin' },
             ].map((stat) => (
               <div
@@ -212,26 +227,28 @@ export default function HomePage({ favourites = [], onToggleFavourite, onOpenAut
         </div>
       </section>
 
-      {/* FEATURED INDORE DEMO LISTINGS */}
+      {/* FEATURED INDORE LISTINGS */}
       <section id="featured-listings" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <Badge variant="amber">Sample / Demo Listings</Badge>
+            <Badge variant="amber">Featured Portfolio</Badge>
             <h2 className="mt-2.5 text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">
               Featured Properties in Indore
             </h2>
             <p className="mt-1 text-sm text-ink-500">
-              Clearly labelled demonstration listings across Residential, Land, Commercial, and PG categories.
+              Browse sample listings or jump to the Explore page for live approved properties.
             </p>
           </div>
 
-          <div className="text-xs font-semibold text-ink-500">
-            Showing <span className="text-ink-900">{filteredProperties.length}</span> of{' '}
-            {DEMO_PROPERTIES.length} sample listings
-          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/properties')}
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-700 hover:underline"
+          >
+            View All Properties <ArrowRight className="h-4 w-4" />
+          </button>
         </div>
 
-        {/* Category Pills */}
         <div className="mt-7 flex gap-2.5 overflow-x-auto pb-2">
           {PROPERTY_CATEGORIES.map((cat) => {
             const Icon = CATEGORY_ICONS[cat.id] || Compass;
@@ -263,50 +280,34 @@ export default function HomePage({ favourites = [], onToggleFavourite, onOpenAut
           })}
         </div>
 
-        {/* Live Compare Preview Tray */}
         {comparedProperties.length > 0 && (
-          <div className="mt-6 rounded-2xl border border-brand-200 bg-brand-50/70 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <GitCompareArrows className="h-4 w-4 text-brand-700" />
-                <span className="text-sm font-bold text-ink-900">
-                  Compare Selection ({comparedProperties.length}/3)
-                </span>
-                <span className="text-xs text-ink-500">
-                  {comparedProperties.length < 2
-                    ? 'Select 1 more property to compare side-by-side.'
-                    : 'Side-by-side UI preview ready:'}
-                </span>
-              </div>
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-200 bg-brand-50/70 p-4">
+            <div className="flex items-center gap-2">
+              <GitCompareArrows className="h-4 w-4 text-brand-700" />
+              <span className="text-sm font-bold text-ink-900">
+                Compare Selection ({comparedProperties.length}/3)
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setComparedIds([])}
                 className="text-xs font-semibold text-brand-800 hover:underline"
               >
-                Clear selection
+                Clear
+              </button>
+              <button
+                type="button"
+                disabled={comparedProperties.length < 2}
+                onClick={() => setCompareOpen(true)}
+                className="rounded-xl bg-brand-600 px-4 py-2 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-50"
+              >
+                Compare with AI
               </button>
             </div>
-
-            {comparedProperties.length >= 2 && (
-              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {comparedProperties.map((item) => (
-                  <div
-                    key={item.id}
-                    className="rounded-xl border border-brand-200 bg-white p-3 text-xs shadow-sm"
-                  >
-                    <p className="font-bold text-ink-900 line-clamp-1">{item.title}</p>
-                    <p className="mt-1 text-brand-700 font-extrabold">{item.priceFormatted}</p>
-                    <p className="mt-1 text-ink-500">
-                      {item.area} {item.areaUnit} • {item.subType} • {item.locality}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
         )}
 
-        {/* Property Cards Grid */}
         {filteredProperties.length > 0 ? (
           <div className="mt-7 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {filteredProperties.map((property) => (
@@ -315,18 +316,15 @@ export default function HomePage({ favourites = [], onToggleFavourite, onOpenAut
                 property={property}
                 isFavourite={favourites.includes(property.id)}
                 isCompared={comparedIds.includes(property.id)}
-                onToggleFavourite={onToggleFavourite}
+                onToggleFavourite={toggleFavourite}
                 onToggleCompare={handleToggleCompare}
-                onSelectProperty={setSelectedProperty}
+                onSelectProperty={(p) => navigate(`/properties/${p.id}`)}
               />
             ))}
           </div>
         ) : (
           <div className="mt-8 rounded-3xl border border-dashed border-surface-200 bg-white p-12 text-center">
-            <p className="text-base font-bold text-ink-900">No demo properties match your filter</p>
-            <p className="mt-1 text-sm text-ink-500">
-              Try clearing the search query or switching back to All Categories.
-            </p>
+            <p className="text-base font-bold text-ink-900">No properties match your filter</p>
             <button
               type="button"
               onClick={() => {
@@ -343,10 +341,7 @@ export default function HomePage({ favourites = [], onToggleFavourite, onOpenAut
       </section>
 
       {/* AI & MAPS INTELLIGENCE SHOWCASE */}
-      <section
-        id="ai-intelligence"
-        className="border-y border-surface-200 bg-white py-16"
-      >
+      <section id="ai-intelligence" className="border-y border-surface-200 bg-white py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             <Badge variant="brand">
@@ -357,7 +352,7 @@ export default function HomePage({ favourites = [], onToggleFavourite, onOpenAut
               Intelligence built on verified listing &amp; route facts
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-500">
-              Every AI feature in EstateIQ is strictly grounded in stored MongoDB records and live Google Maps/Routes data — no fabricated specs or guesswork.
+              Every AI feature in EstateIQ is strictly grounded in stored MongoDB records — no fabricated specs or guesswork.
             </p>
           </div>
 
@@ -367,24 +362,24 @@ export default function HomePage({ favourites = [], onToggleFavourite, onOpenAut
                 icon: Search,
                 title: 'AI Smart Search',
                 desc: 'Converts natural language like "3 BHK near Vijay Nagar under 75L" into validated MongoDB search filters.',
-                tag: 'Day 9 Integration',
+                tag: 'Live in Explore',
               },
               {
                 icon: MapPin,
-                title: 'AI Location Summary',
-                desc: 'Summarises nearby schools, hospitals, and transit with road distance & travel time from Places & Routes APIs.',
-                tag: 'Day 8–9 Integration',
+                title: 'Google Maps Integration',
+                desc: 'Interactive map embed & directions for every property using locality or owner coordinates.',
+                tag: 'Property Details',
               },
               {
                 icon: GitCompareArrows,
                 title: 'AI Property Comparison',
-                desc: 'Compares 2+ selected listings side-by-side on price, size, amenities, and flags any missing details.',
-                tag: 'Day 9 Integration',
+                desc: 'Compares 2–3 selected listings side-by-side on price, price/sq.ft, area, and amenities.',
+                tag: 'Compare Modal',
               },
               {
                 icon: FileText,
                 title: 'AI Listing Description',
-                desc: 'Helps property owners draft clean, factual descriptions strictly from owner-entered dimensions and features.',
+                desc: 'Helps property owners draft clean, factual descriptions directly inside the Owner Studio.',
                 tag: 'Owner Studio',
               },
             ].map((feature) => {
@@ -401,7 +396,7 @@ export default function HomePage({ favourites = [], onToggleFavourite, onOpenAut
                     <h3 className="mt-4 text-base font-bold text-ink-900">{feature.title}</h3>
                     <p className="mt-2 text-xs leading-relaxed text-ink-500">{feature.desc}</p>
                   </div>
-                  <div className="mt-5 pt-3 border-t border-surface-200/70">
+                  <div className="mt-5 border-t border-surface-200/70 pt-3">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-brand-700">
                       {feature.tag}
                     </span>
@@ -413,7 +408,6 @@ export default function HomePage({ favourites = [], onToggleFavourite, onOpenAut
         </div>
       </section>
 
-      {/* DETERMINISTIC PLOT SIZE CALCULATOR */}
       <PlotCalculator />
 
       {/* PLATFORM ROLES SECTION */}
@@ -431,10 +425,10 @@ export default function HomePage({ favourites = [], onToggleFavourite, onOpenAut
             </div>
             <button
               type="button"
-              onClick={() => onOpenAuthPreview?.('login')}
+              onClick={() => navigate(isAuthenticated ? '/dashboard' : '/register')}
               className="inline-flex shrink-0 items-center gap-2 self-start rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-bold text-ink-950 transition hover:bg-brand-400"
             >
-              Preview Portal Access
+              {isAuthenticated ? 'Open Dashboard' : 'Get Started'}
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
@@ -447,16 +441,16 @@ export default function HomePage({ favourites = [], onToggleFavourite, onOpenAut
                 points: [
                   'Browse & filter approved listings',
                   'Save favourites & send owner enquiries',
-                  'Use AI Smart Search & Compare tools',
+                  'Use AI Smart Search & Recommendations',
                 ],
               },
               {
                 icon: KeyRound,
                 role: 'Property Owner Panel',
                 points: [
-                  'Add listings with dimensions & amenities',
-                  'Upload multiple Cloudinary photos',
-                  'Track Draft, Pending, Approved & Sold status',
+                  'Add listings with AI description & photos',
+                  'Track Pending / Approved / Rejected status',
+                  'Manage Available / Sold / Rented & enquiries',
                 ],
               },
               {
@@ -464,8 +458,8 @@ export default function HomePage({ favourites = [], onToggleFavourite, onOpenAut
                 role: 'Admin Moderation Console',
                 points: [
                   'Review & approve/reject submitted listings',
-                  'Manage users, categories & flagged reports',
-                  'Monitor platform totals & Recharts analytics',
+                  'Manage users, owners & enquiries',
+                  'Monitor platform KPIs & analytics',
                 ],
               },
             ].map((item) => {
@@ -494,9 +488,10 @@ export default function HomePage({ favourites = [], onToggleFavourite, onOpenAut
         </div>
       </section>
 
-      <PropertyPreviewModal
-        property={selectedProperty}
-        onClose={() => setSelectedProperty(null)}
+      <CompareModal
+        properties={comparedProperties}
+        isOpen={compareOpen}
+        onClose={() => setCompareOpen(false)}
       />
     </main>
   );

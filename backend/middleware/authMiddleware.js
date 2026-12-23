@@ -7,9 +7,19 @@ async function resolveUserFromToken(token) {
     }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(decoded.id).select('-password');
+
+    const user = await User.findById(decoded.id)
+        .select('-password +tokenVersion');
 
     if (!user || user.isActive === false) {
+        return null;
+    }
+
+    // Check JWT version
+    const currentVersion = user.tokenVersion || 0;
+    const tokenVersion = decoded.tokenVersion ?? 0;
+
+    if (tokenVersion !== currentVersion) {
         return null;
     }
 
@@ -20,11 +30,13 @@ async function resolveUserFromToken(token) {
         phone: user.phone || '',
         city: user.city || 'Indore',
         role: (user.role || 'user').trim().toLowerCase(),
-        favourites: Array.isArray(user.favourites) ? user.favourites.map((f) => f.toString()) : []
+        favourites: Array.isArray(user.favourites)
+            ? user.favourites.map((f) => f.toString())
+            : []
     };
 }
 
-// Authentication Middleware (Required)
+// Required Authentication Middleware
 const authMiddleware = async (req, res, next) => {
     try {
         const authHeader = req.headers.authorization;
@@ -48,6 +60,7 @@ const authMiddleware = async (req, res, next) => {
 
         req.user = userInfo;
         next();
+
     } catch (error) {
         return res.status(401).json({
             success: false,
@@ -56,20 +69,23 @@ const authMiddleware = async (req, res, next) => {
     }
 };
 
-// Optional Authentication Middleware (Attaches req.user if valid token present)
+// Optional Authentication Middleware
 const optionalAuthMiddleware = async (req, res, next) => {
     try {
         const authHeader = req.headers.authorization;
+
         if (authHeader && authHeader.startsWith('Bearer ')) {
             const token = authHeader.split(' ')[1];
             const userInfo = await resolveUserFromToken(token);
+
             if (userInfo) {
                 req.user = userInfo;
             }
         }
     } catch {
-        // Ignore invalid optional tokens so public actions still succeed
+        // Ignore invalid optional tokens
     }
+
     next();
 };
 

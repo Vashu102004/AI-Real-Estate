@@ -2,10 +2,17 @@ const express = require('express');
 const router = express.Router();
 
 const authMiddleware = require('../middleware/authMiddleware');
+
+const {
+    forgotPasswordLimiter,
+    resetPasswordLimiter
+} = require('../middleware/passwordResetLimiter');
+
 const {
     registerUser,
     loginUser,
     getMe,
+    forgotPassword,
     resetPassword
 } = require('../controllers/authController');
 
@@ -13,10 +20,20 @@ const {
 router.post('/register', registerUser);
 router.post('/login', loginUser);
 
-// Verify current token & role
-router.get('/me', authMiddleware, getMe);
+// Password Reset
+router.post(
+    '/forgot-password',
+    forgotPasswordLimiter,
+    forgotPassword
+);
 
-// Temporary Password Reset Route (disabled in production)
-router.put('/reset-password', resetPassword);
+router.post(
+    '/reset-password',
+    resetPasswordLimiter,
+    resetPassword
+);
+
+// Verify authenticated user
+router.get('/me', authMiddleware, getMe);
 
 module.exports = router;

@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const userSchema = new mongoose.Schema({
+
     name: {
         type: String,
         required: true,
@@ -46,6 +47,26 @@ const userSchema = new mongoose.Schema({
     isActive: {
         type: Boolean,
         default: true
+    },
+
+    // Password Reset Security Fields
+
+    passwordResetTokenHash: {
+        type: String,
+        select: false
+    },
+
+    passwordResetExpires: {
+        type: Date,
+        select: false
+    },
+
+    // JWT Invalidation Version
+
+    tokenVersion: {
+        type: Number,
+        default: 0,
+        select: false
     }
 
 }, { timestamps: true });

@@ -26,9 +26,18 @@ const QUICK_AMENITIES = [
   'CCTV',
 ];
 
+const CATEGORY_SUBTYPES = {
+  residential: ['Flat', 'Apartment', 'Studio Apartment', 'Penthouse', 'Villa', 'Duplex'],
+  land: ['Residential Plot', 'Commercial Land'],
+  commercial: ['IT Office Space', 'Retail Shop', 'Showroom', 'Co-working Space', 'Commercial Suite', 'Warehouse'],
+  rental: ['PG', 'Shared PG', 'Hostel Room', 'Single Room'],
+};
+
 const INITIAL_FORM = {
   title: '',
   description: '',
+  category: 'residential',
+  subType: 'Flat',
   propertyType: 'Flat',
   listingType: 'Buy',
   price: '',
@@ -45,6 +54,13 @@ const INITIAL_FORM = {
   amenities: [],
   images: [],
 };
+
+function deriveLegacyPropertyType(category, subType) {
+  if (category === 'land') return 'Land';
+  if (category === 'commercial') return 'Commercial';
+  if (category === 'rental') return 'PG';
+  return ['Villa', 'Duplex', 'Luxury Villa'].includes(subType) ? 'House' : 'Flat';
+}
 
 function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -78,10 +94,22 @@ export default function PropertyFormPage() {
         const res = await apiRequest(`/properties/my/${id}`);
         const p = res.property;
         if (!mounted || !p) return;
+        const derivedCategory =
+          p.category ||
+          (p.propertyType === 'Land'
+            ? 'land'
+            : p.propertyType === 'Commercial'
+              ? 'commercial'
+              : p.propertyType === 'PG'
+                ? 'rental'
+                : 'residential');
+        const derivedSubType = p.subType || CATEGORY_SUBTYPES[derivedCategory][0];
         setFormData({
           title: p.title || '',
           description: p.description || '',
-          propertyType: p.propertyType || 'Flat',
+          category: derivedCategory,
+          subType: derivedSubType,
+          propertyType: p.propertyType || deriveLegacyPropertyType(derivedCategory, derivedSubType),
           listingType: p.listingType || 'Buy',
           price: p.price ?? '',
           city: p.city || 'Indore',
@@ -222,7 +250,9 @@ export default function PropertyFormPage() {
     const payload = {
       title: formData.title.trim(),
       description: formData.description.trim(),
-      propertyType: formData.propertyType,
+      category: formData.category,
+      subType: formData.subType,
+      propertyType: deriveLegacyPropertyType(formData.category, formData.subType),
       listingType: formData.listingType,
       price: Number(formData.price),
       city: formData.city.trim() || 'Indore',
@@ -264,26 +294,32 @@ export default function PropertyFormPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center text-sm text-ink-500">
-        Loading property details...
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 bg-surface-50">
+        <div className="h-9 w-9 animate-spin rounded-full border-[3px] border-gold-500 border-t-navy-950" />
+        <p className="text-xs font-semibold uppercase tracking-widest text-ink-500">
+          Loading Property Details
+        </p>
       </div>
     );
   }
 
   return (
-    <main className="min-h-screen bg-surface-50 px-4 py-10 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-4xl">
+    <main className="min-h-screen bg-lightbg py-10">
+      <div className="container" style={{ maxWidth: '880px' }}>
         <button
           type="button"
           onClick={() => navigate('/owner/dashboard')}
-          className="mb-6 inline-flex items-center gap-2 text-sm font-semibold text-ink-600 hover:text-brand-700"
+          className="mb-5 inline-flex items-center gap-2 rounded-xl border border-surface-200 bg-white px-4 py-2 text-sm font-semibold text-ink-700 shadow-sm hover:text-navy-950"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to Owner Studio
         </button>
 
-        <div className="rounded-3xl border border-surface-200 bg-white p-6 shadow-soft sm:p-8">
-          <h1 className="text-2xl font-extrabold text-ink-900 sm:text-3xl">
+        <div className="eiq-card p-6 sm:p-8">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-gold-200 bg-gold-50 px-3 py-1 text-xs font-bold text-amberwarm-700">
+            Owner Property Studio
+          </span>
+          <h1 className="mt-3 text-2xl font-extrabold text-ink-900 sm:text-3xl">
             {isEdit ? 'Edit Property Listing' : 'Add New Property'}
           </h1>
           <p className="mt-1 text-sm text-ink-500">
@@ -293,7 +329,7 @@ export default function PropertyFormPage() {
           </p>
 
           {error && (
-            <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm font-medium text-red-700">
+            <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm font-medium text-rose-700">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -301,8 +337,8 @@ export default function PropertyFormPage() {
 
           <form onSubmit={handleSubmit} className="mt-7 space-y-6">
             {/* Core details */}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">
+            <div className="row g-3">
+              <div className="col-12">
                 <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-600">
                   Property Title *
                 </label>
@@ -312,42 +348,76 @@ export default function PropertyFormPage() {
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   placeholder="e.g., Skyline Residency 3 BHK Modern Apartment"
-                  className="w-full rounded-xl border border-surface-200 bg-surface-50 px-4 py-3 text-sm font-medium outline-none focus:border-brand-500 focus:bg-white"
+                  className="eiq-input py-3"
                 />
               </div>
 
-              <div>
+              <div className="col-12 col-sm-6">
                 <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-600">
                   Purpose *
                 </label>
                 <select
                   value={formData.listingType}
                   onChange={(e) => setFormData({ ...formData, listingType: e.target.value })}
-                  className="w-full rounded-xl border border-surface-200 bg-surface-50 px-4 py-3 text-sm font-semibold outline-none focus:border-brand-500 focus:bg-white"
+                  className="eiq-input py-3 font-semibold"
                 >
                   <option value="Buy">Buy (For Sale)</option>
                   <option value="Rent">Rent / Lease</option>
                 </select>
               </div>
 
-              <div>
+              <div className="col-12 col-sm-6">
                 <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-600">
-                  Property Type *
+                  Main Category *
                 </label>
                 <select
-                  value={formData.propertyType}
-                  onChange={(e) => setFormData({ ...formData, propertyType: e.target.value })}
-                  className="w-full rounded-xl border border-surface-200 bg-surface-50 px-4 py-3 text-sm font-semibold outline-none focus:border-brand-500 focus:bg-white"
+                  value={formData.category}
+                  onChange={(e) => {
+                    const nextCategory = e.target.value;
+                    const nextSubType = CATEGORY_SUBTYPES[nextCategory][0];
+                    setFormData({
+                      ...formData,
+                      category: nextCategory,
+                      subType: nextSubType,
+                      propertyType: deriveLegacyPropertyType(nextCategory, nextSubType),
+                    });
+                  }}
+                  className="eiq-input py-3 font-semibold"
                 >
-                  <option value="Flat">Flat / Apartment</option>
-                  <option value="House">House / Villa</option>
-                  <option value="Land">Land / Plot</option>
-                  <option value="Commercial">Commercial</option>
-                  <option value="PG">PG / Hostel</option>
+                  <option value="residential">Residential</option>
+                  <option value="land">Land &amp; Plots</option>
+                  <option value="commercial">Commercial</option>
+                  <option value="rental">PG &amp; Rooms</option>
                 </select>
               </div>
 
-              <div>
+              <div className="col-12 col-sm-6">
+                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-600">
+                  Property Subtype *
+                </label>
+                <select
+                  value={formData.subType}
+                  onChange={(e) => {
+                    const nextSubType = e.target.value;
+                    setFormData({
+                      ...formData,
+                      subType: nextSubType,
+                      propertyType: deriveLegacyPropertyType(formData.category, nextSubType),
+                    });
+                  }}
+                  className="eiq-input py-3 font-semibold"
+                >
+                  {(CATEGORY_SUBTYPES[formData.category] || CATEGORY_SUBTYPES.residential).map(
+                    (st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    )
+                  )}
+                </select>
+              </div>
+
+              <div className="col-12 col-sm-6">
                 <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-600">
                   Price (in INR) *
                 </label>
@@ -358,11 +428,11 @@ export default function PropertyFormPage() {
                   value={formData.price}
                   onChange={(e) => setFormData({ ...formData, price: e.target.value })}
                   placeholder={formData.listingType === 'Rent' ? 'e.g., 24000' : 'e.g., 7200000'}
-                  className="w-full rounded-xl border border-surface-200 bg-surface-50 px-4 py-3 text-sm font-medium outline-none focus:border-brand-500 focus:bg-white"
+                  className="eiq-input py-3"
                 />
               </div>
 
-              <div>
+              <div className="col-12 col-sm-6">
                 <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-600">
                   Area (sq. ft.) *
                 </label>
@@ -373,11 +443,11 @@ export default function PropertyFormPage() {
                   value={formData.area}
                   onChange={(e) => setFormData({ ...formData, area: e.target.value })}
                   placeholder="e.g., 1580"
-                  className="w-full rounded-xl border border-surface-200 bg-surface-50 px-4 py-3 text-sm font-medium outline-none focus:border-brand-500 focus:bg-white"
+                  className="eiq-input py-3"
                 />
               </div>
 
-              <div>
+              <div className="col-12 col-sm-6">
                 <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-600">
                   City *
                 </label>
@@ -387,11 +457,11 @@ export default function PropertyFormPage() {
                   value={formData.city}
                   onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                   placeholder="e.g., Indore"
-                  className="w-full rounded-xl border border-surface-200 bg-surface-50 px-4 py-3 text-sm font-medium outline-none focus:border-brand-500 focus:bg-white"
+                  className="eiq-input py-3"
                 />
               </div>
 
-              <div>
+              <div className="col-12 col-sm-6">
                 <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-600">
                   Locality / Address *
                 </label>
@@ -401,11 +471,11 @@ export default function PropertyFormPage() {
                   value={formData.location}
                   onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                   placeholder="e.g., Vijay Nagar, Scheme No. 54"
-                  className="w-full rounded-xl border border-surface-200 bg-surface-50 px-4 py-3 text-sm font-medium outline-none focus:border-brand-500 focus:bg-white"
+                  className="eiq-input py-3"
                 />
               </div>
 
-              <div>
+              <div className="col-6 col-sm-3">
                 <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-600">
                   Bedrooms
                 </label>
@@ -414,11 +484,11 @@ export default function PropertyFormPage() {
                   min="0"
                   value={formData.bedrooms}
                   onChange={(e) => setFormData({ ...formData, bedrooms: e.target.value })}
-                  className="w-full rounded-xl border border-surface-200 bg-surface-50 px-4 py-3 text-sm font-medium outline-none focus:border-brand-500 focus:bg-white"
+                  className="eiq-input py-3"
                 />
               </div>
 
-              <div>
+              <div className="col-6 col-sm-3">
                 <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-600">
                   Bathrooms
                 </label>
@@ -427,18 +497,18 @@ export default function PropertyFormPage() {
                   min="0"
                   value={formData.bathrooms}
                   onChange={(e) => setFormData({ ...formData, bathrooms: e.target.value })}
-                  className="w-full rounded-xl border border-surface-200 bg-surface-50 px-4 py-3 text-sm font-medium outline-none focus:border-brand-500 focus:bg-white"
+                  className="eiq-input py-3"
                 />
               </div>
 
-              <div>
+              <div className="col-12 col-sm-6">
                 <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-600">
                   Furnishing
                 </label>
                 <select
                   value={formData.furnishing}
                   onChange={(e) => setFormData({ ...formData, furnishing: e.target.value })}
-                  className="w-full rounded-xl border border-surface-200 bg-surface-50 px-4 py-3 text-sm font-semibold outline-none focus:border-brand-500 focus:bg-white"
+                  className="eiq-input py-3 font-semibold"
                 >
                   <option value="Unfurnished">Unfurnished</option>
                   <option value="Semi-Furnished">Semi-Furnished</option>
@@ -447,7 +517,7 @@ export default function PropertyFormPage() {
                 </select>
               </div>
 
-              <div>
+              <div className="col-12">
                 <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-600">
                   Parking &amp; Nearby Highlight
                 </label>
@@ -456,7 +526,7 @@ export default function PropertyFormPage() {
                   value={formData.nearbyHighlight}
                   onChange={(e) => setFormData({ ...formData, nearbyHighlight: e.target.value })}
                   placeholder="e.g., Hospital 6 min, Covered Parking"
-                  className="w-full rounded-xl border border-surface-200 bg-surface-50 px-4 py-3 text-sm font-medium outline-none focus:border-brand-500 focus:bg-white"
+                  className="eiq-input py-3"
                 />
               </div>
             </div>
@@ -464,26 +534,30 @@ export default function PropertyFormPage() {
             {/* Optional Map Coordinates */}
             <div className="rounded-2xl border border-surface-200 bg-surface-50 p-4">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-700">
-                <MapPin className="h-4 w-4 text-brand-600" />
+                <MapPin className="h-4 w-4 text-gold-600" />
                 Google Maps Coordinates (Optional — auto-searches locality if blank)
               </div>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <input
-                  type="number"
-                  step="any"
-                  value={formData.lat}
-                  onChange={(e) => setFormData({ ...formData, lat: e.target.value })}
-                  placeholder="Latitude (e.g., 22.7533)"
-                  className="w-full rounded-xl border border-surface-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-brand-500"
-                />
-                <input
-                  type="number"
-                  step="any"
-                  value={formData.lng}
-                  onChange={(e) => setFormData({ ...formData, lng: e.target.value })}
-                  placeholder="Longitude (e.g., 75.8937)"
-                  className="w-full rounded-xl border border-surface-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-brand-500"
-                />
+              <div className="row g-3 mt-1">
+                <div className="col-12 col-sm-6">
+                  <input
+                    type="number"
+                    step="any"
+                    value={formData.lat}
+                    onChange={(e) => setFormData({ ...formData, lat: e.target.value })}
+                    placeholder="Latitude (e.g., 22.7533)"
+                    className="eiq-input bg-white"
+                  />
+                </div>
+                <div className="col-12 col-sm-6">
+                  <input
+                    type="number"
+                    step="any"
+                    value={formData.lng}
+                    onChange={(e) => setFormData({ ...formData, lng: e.target.value })}
+                    placeholder="Longitude (e.g., 75.8937)"
+                    className="eiq-input bg-white"
+                  />
+                </div>
               </div>
             </div>
 
@@ -497,9 +571,9 @@ export default function PropertyFormPage() {
                   type="button"
                   disabled={generatingAI}
                   onClick={handleGenerateDescription}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-800 transition hover:bg-brand-100 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-gold-200 bg-gold-50 px-3 py-1.5 text-xs font-bold text-navy-950 transition hover:bg-gold-100 disabled:opacity-60"
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-brand-600" />
+                  <Sparkles className="h-3.5 w-3.5 text-gold-600" />
                   {generatingAI ? 'Generating with AI...' : 'Generate with AI'}
                 </button>
               </div>
@@ -509,7 +583,7 @@ export default function PropertyFormPage() {
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 placeholder="Describe key rooms, ventilation, connectivity, and property highlights..."
-                className="w-full rounded-xl border border-surface-200 bg-surface-50 p-4 text-sm font-medium outline-none focus:border-brand-500 focus:bg-white"
+                className="eiq-input p-4"
               />
             </div>
 
@@ -528,8 +602,8 @@ export default function PropertyFormPage() {
                       onClick={() => toggleAmenity(item)}
                       className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                         selected
-                          ? 'border-brand-600 bg-brand-600 text-white'
-                          : 'border-surface-200 bg-surface-50 text-ink-700 hover:border-brand-300'
+                          ? 'border-navy-950 bg-navy-950 text-gold-300'
+                          : 'border-surface-200 bg-surface-50 text-ink-700 hover:border-gold-400'
                       }`}
                     >
                       {item}
@@ -537,18 +611,18 @@ export default function PropertyFormPage() {
                   );
                 })}
               </div>
-              <div className="mt-3 flex gap-2">
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                 <input
                   type="text"
                   value={customAmenity}
                   onChange={(e) => setCustomAmenity(e.target.value)}
                   placeholder="Add custom amenity (e.g., Solar Water)"
-                  className="flex-1 rounded-xl border border-surface-200 bg-surface-50 px-3.5 py-2 text-sm outline-none focus:border-brand-500 focus:bg-white"
+                  className="eiq-input min-w-0 flex-1"
                 />
                 <button
                   type="button"
                   onClick={handleAddCustomAmenity}
-                  className="inline-flex items-center gap-1 rounded-xl border border-surface-200 bg-white px-4 py-2 text-xs font-bold text-ink-800 hover:bg-surface-100"
+                  className="eiq-btn-outline shrink-0 text-xs"
                 >
                   <Plus className="h-3.5 w-3.5" /> Add
                 </button>
@@ -562,8 +636,8 @@ export default function PropertyFormPage() {
               </label>
 
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-brand-300 bg-brand-50/70 px-5 py-3 text-sm font-bold text-brand-800 hover:bg-brand-100">
-                  <Upload className="h-4 w-4" />
+                <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-gold-400 bg-gold-50/70 px-5 py-3 text-sm font-bold text-navy-950 hover:bg-gold-100">
+                  <Upload className="h-4 w-4 text-gold-600" />
                   {uploading ? 'Uploading...' : 'Upload Images'}
                   <input
                     type="file"
@@ -575,18 +649,18 @@ export default function PropertyFormPage() {
                   />
                 </label>
 
-                <div className="flex flex-1 gap-2">
+                <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row">
                   <input
                     type="url"
                     value={imageUrlInput}
                     onChange={(e) => setImageUrlInput(e.target.value)}
                     placeholder="Or paste image URL (https://...)"
-                    className="flex-1 rounded-xl border border-surface-200 bg-surface-50 px-3.5 py-2.5 text-sm outline-none focus:border-brand-500 focus:bg-white"
+                    className="eiq-input min-w-0 flex-1"
                   />
                   <button
                     type="button"
                     onClick={handleAddImageUrl}
-                    className="rounded-xl bg-ink-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-ink-800"
+                    className="eiq-btn-primary shrink-0 text-xs"
                   >
                     Add URL
                   </button>
@@ -594,23 +668,25 @@ export default function PropertyFormPage() {
               </div>
 
               {formData.images.length > 0 ? (
-                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div className="row g-3 mt-2">
                   {formData.images.map((url, idx) => (
-                    <div key={`${url}-${idx}`} className="group relative overflow-hidden rounded-xl border border-surface-200">
-                      <img src={url} alt={`Property ${idx + 1}`} className="h-28 w-full object-cover" />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setFormData((prev) => ({
-                            ...prev,
-                            images: prev.images.filter((_, i) => i !== idx),
-                          }))
-                        }
-                        className="absolute right-2 top-2 rounded-full bg-ink-950/75 p-1 text-white hover:bg-red-600"
-                        aria-label="Remove image"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
+                    <div key={`${url}-${idx}`} className="col-6 col-sm-4">
+                      <div className="group relative overflow-hidden rounded-xl border border-surface-200">
+                        <img src={url} alt={`Property ${idx + 1}`} className="h-28 w-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              images: prev.images.filter((_, i) => i !== idx),
+                            }))
+                          }
+                          className="absolute right-2 top-2 rounded-full bg-navy-950/80 p-1 text-white hover:bg-rose-600"
+                          aria-label="Remove image"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -626,16 +702,16 @@ export default function PropertyFormPage() {
               <button
                 type="button"
                 onClick={() => navigate('/owner/dashboard')}
-                className="rounded-xl border border-surface-200 px-5 py-2.5 text-sm font-semibold text-ink-700 hover:bg-surface-100"
+                className="eiq-btn-outline"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting || uploading}
-                className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-brand-700 disabled:opacity-60"
+                className="eiq-btn-primary"
               >
-                <Save className="h-4 w-4" />
+                <Save className="h-4 w-4 text-gold-400" />
                 {submitting ? 'Saving...' : isEdit ? 'Save & Submit for Review' : 'Publish Property'}
               </button>
             </div>

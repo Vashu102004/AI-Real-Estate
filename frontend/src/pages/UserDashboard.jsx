@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import {
   Heart,
   MessageSquare,
@@ -10,6 +10,8 @@ import {
   MapPin,
   CheckCircle2,
   AlertCircle,
+  ArrowRight,
+  Building2,
 } from 'lucide-react';
 import { apiRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -114,157 +116,227 @@ export default function UserDashboard() {
   };
 
   return (
-    <main className="min-h-screen bg-surface-50 px-4 py-10 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-brand-600">
-              Buyer &amp; Tenant Portal
-            </p>
-            <h1 className="mt-1 text-3xl font-extrabold text-ink-900">
-              Hello, {user?.name || 'User'}
-            </h1>
-            <p className="mt-1 text-sm text-ink-500">
-              Track your saved properties, sent enquiries, AI recommendations, and profile settings.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => navigate('/properties')}
-            className="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-700"
-          >
-            Browse Properties
-          </button>
-        </div>
+    <main className="min-h-screen bg-lightbg">
+      {/* Bright Luxury Header Banner */}
+      <section className="border-b border-surface-200 bg-white/80 py-9 backdrop-blur-md">
+        <div className="container">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span className="eiq-glass-badge inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-navy-950">
+                Buyer &amp; Tenant Portal
+              </span>
+              <h1 className="mt-3 text-3xl font-bold text-navy-950">
+                Welcome back, {user?.name || 'User'}
+              </h1>
+              <p className="mb-0 mt-1 text-sm text-ink-500">
+                Track your saved properties, sent enquiries, AI recommendations, and profile settings.
+              </p>
+            </div>
 
-        {/* Summary Cards */}
-        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-surface-200 bg-white p-5 shadow-soft">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-ink-500">Saved Properties</span>
-              <Heart className="h-4 w-4 text-rose-500" />
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link to="/enquiries" className="eiq-btn-outline">
+                <MessageSquare className="h-4 w-4 text-gold-600" />
+                Enquiries
+              </Link>
+              <button
+                type="button"
+                onClick={() => navigate('/properties')}
+                className="eiq-btn-gold"
+              >
+                Browse Properties
+                <ArrowRight className="h-4 w-4" />
+              </button>
             </div>
-            <p className="mt-2 text-3xl font-extrabold text-ink-900">{savedProperties.length}</p>
-          </div>
-          <div className="rounded-2xl border border-surface-200 bg-white p-5 shadow-soft">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-ink-500">My Enquiries</span>
-              <MessageSquare className="h-4 w-4 text-brand-600" />
-            </div>
-            <p className="mt-2 text-3xl font-extrabold text-ink-900">{myEnquiries.length}</p>
-          </div>
-          <div className="rounded-2xl border border-surface-200 bg-white p-5 shadow-soft">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-ink-500">Preferred City</span>
-              <MapPin className="h-4 w-4 text-blue-600" />
-            </div>
-            <p className="mt-2 text-2xl font-extrabold text-ink-900">{user?.city || 'Indore'}</p>
           </div>
         </div>
+      </section>
 
-        {/* Tabs */}
-        <div className="mt-8 flex flex-wrap gap-2 border-b border-surface-200">
-          {[
-            { id: 'recommendations', label: 'AI Recommendations' },
-            { id: 'saved', label: `Saved Properties (${savedProperties.length})` },
-            { id: 'enquiries', label: `My Enquiries (${myEnquiries.length})` },
-            { id: 'profile', label: 'Profile & Security' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`border-b-2 px-4 py-3 text-sm font-bold transition ${
-                activeTab === tab.id
-                  ? 'border-brand-600 text-brand-700'
-                  : 'border-transparent text-ink-500 hover:text-ink-900'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+      <div className="container py-8">
+        {/* Summary Stat Cards */}
+        <div className="row g-3">
+          <div className="col-12 col-sm-4">
+            <div className="eiq-glass p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-ink-500">
+                  Saved Properties
+                </span>
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50 text-rose-500">
+                  <Heart className="h-4 w-4" />
+                </div>
+              </div>
+              <p className="mb-0 mt-3 font-display text-3xl font-extrabold text-ink-900">
+                {savedProperties.length}
+              </p>
+            </div>
+          </div>
+
+          <div className="col-12 col-sm-4">
+            <div className="eiq-glass p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-ink-500">
+                  My Enquiries
+                </span>
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gold-50 text-gold-600">
+                  <MessageSquare className="h-4 w-4" />
+                </div>
+              </div>
+              <p className="mb-0 mt-3 font-display text-3xl font-extrabold text-ink-900">
+                {myEnquiries.length}
+              </p>
+            </div>
+          </div>
+
+          <div className="col-12 col-sm-4">
+            <div className="eiq-glass p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-ink-500">
+                  Preferred City
+                </span>
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-navy-50 text-navy-950">
+                  <MapPin className="h-4 w-4 text-gold-600" />
+                </div>
+              </div>
+              <p className="mb-0 mt-3 font-display text-2xl font-extrabold text-ink-900">
+                {user?.city || 'Indore'}
+              </p>
+            </div>
+          </div>
         </div>
 
-        {/* Tab 1: AI Recommendations */}
-        {activeTab === 'recommendations' && (
-          <div className="mt-6 space-y-6">
-            <div className="rounded-2xl border border-brand-200 bg-white p-5 shadow-soft">
+        <div className="row g-4 mt-4">
+          {/* Desktop Sidebar / Mobile Collapsible Navigation */}
+          <aside className="col-12 col-lg-3">
+            <div className="eiq-card p-3 lg:sticky lg:top-24">
+              <p className="mb-2 hidden px-3 text-[11px] font-bold uppercase tracking-wider text-ink-400 lg:block">
+                Portal Menu
+              </p>
+              <div className="flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
+                {[
+                  { id: 'recommendations', label: 'AI Recommendations' },
+                  { id: 'saved', label: `Saved (${savedProperties.length})` },
+                  { id: 'enquiries', label: `My Enquiries (${myEnquiries.length})` },
+                  { id: 'profile', label: 'Profile & Security' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`shrink-0 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold transition sm:text-sm ${
+                      activeTab === tab.id
+                        ? 'bg-navy-950 text-white shadow-sm'
+                        : 'text-ink-600 hover:bg-surface-100 hover:text-navy-950'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </aside>
+
+          {/* Main Content Area */}
+          <div className="col-12 col-lg-9">
+            {/* Tab 1: AI Recommendations */}
+            {activeTab === 'recommendations' && (
+              <div className="space-y-6">
+            <div className="eiq-card p-5">
               <div className="flex items-center gap-2 text-sm font-bold text-ink-900">
-                <Sparkles className="h-4 w-4 text-brand-600" />
+                <Sparkles className="h-4 w-4 text-gold-600" />
                 Customize Your AI Preferences
               </div>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                <select
-                  value={prefs.listingType}
-                  onChange={(e) => setPrefs({ ...prefs, listingType: e.target.value })}
-                  className="rounded-xl border border-surface-200 bg-surface-50 px-3 py-2.5 text-sm font-semibold"
-                >
-                  <option value="Buy">Buy</option>
-                  <option value="Rent">Rent</option>
-                </select>
-                <select
-                  value={prefs.propertyType}
-                  onChange={(e) => setPrefs({ ...prefs, propertyType: e.target.value })}
-                  className="rounded-xl border border-surface-200 bg-surface-50 px-3 py-2.5 text-sm font-semibold"
-                >
-                  <option value="All">All Property Types</option>
-                  <option value="Flat">Flat</option>
-                  <option value="House">House / Villa</option>
-                  <option value="Land">Land / Plot</option>
-                  <option value="Commercial">Commercial</option>
-                  <option value="PG">PG</option>
-                </select>
-                <input
-                  type="text"
-                  value={prefs.city}
-                  onChange={(e) => setPrefs({ ...prefs, city: e.target.value })}
-                  placeholder="City (e.g. Indore)"
-                  className="rounded-xl border border-surface-200 bg-surface-50 px-3 py-2.5 text-sm"
-                />
-                <input
-                  type="number"
-                  value={prefs.maxBudget}
-                  onChange={(e) => setPrefs({ ...prefs, maxBudget: e.target.value })}
-                  placeholder="Max Budget (INR)"
-                  className="rounded-xl border border-surface-200 bg-surface-50 px-3 py-2.5 text-sm"
-                />
-                <select
-                  value={prefs.minBedrooms}
-                  onChange={(e) => setPrefs({ ...prefs, minBedrooms: e.target.value })}
-                  className="rounded-xl border border-surface-200 bg-surface-50 px-3 py-2.5 text-sm font-semibold"
-                >
-                  <option value="0">Any BHK</option>
-                  <option value="1">1+ BHK</option>
-                  <option value="2">2+ BHK</option>
-                  <option value="3">3+ BHK</option>
-                  <option value="4">4+ BHK</option>
-                </select>
+              <div className="row g-3 mt-2">
+                <div className="col-6 col-md-4 col-lg-2">
+                  <select
+                    value={prefs.listingType}
+                    onChange={(e) => setPrefs({ ...prefs, listingType: e.target.value })}
+                    className="eiq-input font-semibold"
+                  >
+                    <option value="Buy">Buy</option>
+                    <option value="Rent">Rent</option>
+                  </select>
+                </div>
+                <div className="col-6 col-md-4 col-lg-3">
+                  <select
+                    value={prefs.propertyType}
+                    onChange={(e) => setPrefs({ ...prefs, propertyType: e.target.value })}
+                    className="eiq-input font-semibold"
+                  >
+                    <option value="All">All Property Types</option>
+                    <option value="Flat">Flat</option>
+                    <option value="House">House / Villa</option>
+                    <option value="Land">Land / Plot</option>
+                    <option value="Commercial">Commercial</option>
+                    <option value="PG">PG</option>
+                  </select>
+                </div>
+                <div className="col-12 col-md-4 col-lg-3">
+                  <input
+                    type="text"
+                    value={prefs.city}
+                    onChange={(e) => setPrefs({ ...prefs, city: e.target.value })}
+                    placeholder="City (e.g. Indore)"
+                    className="eiq-input"
+                  />
+                </div>
+                <div className="col-6 col-md-6 col-lg-2">
+                  <input
+                    type="number"
+                    value={prefs.maxBudget}
+                    onChange={(e) => setPrefs({ ...prefs, maxBudget: e.target.value })}
+                    placeholder="Max Budget (INR)"
+                    className="eiq-input"
+                  />
+                </div>
+                <div className="col-6 col-md-6 col-lg-2">
+                  <select
+                    value={prefs.minBedrooms}
+                    onChange={(e) => setPrefs({ ...prefs, minBedrooms: e.target.value })}
+                    className="eiq-input font-semibold"
+                  >
+                    <option value="0">Any BHK</option>
+                    <option value="1">1+ BHK</option>
+                    <option value="2">2+ BHK</option>
+                    <option value="3">3+ BHK</option>
+                    <option value="4">4+ BHK</option>
+                  </select>
+                </div>
               </div>
             </div>
 
             {loading ? (
-              <div className="rounded-2xl bg-white p-10 text-center text-sm text-ink-500">
+              <div className="eiq-card p-10 text-center text-sm text-ink-500">
                 Finding best matches...
               </div>
             ) : recommendations.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-surface-200 bg-white p-12 text-center text-sm text-ink-500">
-                No approved database listings match yet. Explore sample &amp; live properties on the Explore page!
+              <div className="rounded-3xl border border-dashed border-surface-200 bg-white p-12 text-center">
+                <Building2 className="mx-auto h-10 w-10 text-ink-300" />
+                <p className="mt-3 text-sm font-semibold text-ink-700">
+                  No approved database listings match yet. Explore sample &amp; live properties on the Explore page!
+                </p>
+                <button
+                  type="button"
+                  onClick={() => navigate('/properties')}
+                  className="eiq-btn-primary mt-4 text-xs"
+                >
+                  Explore Properties
+                </button>
               </div>
             ) : (
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <div className="row g-4">
                 {recommendations.map((rec) => {
                   const prop = normalizeProperty({
                     ...rec.property,
                     aiMatchReason: `${rec.matchScore}% Match • ${rec.matchReason}`,
                   });
                   return (
-                    <PropertyCard
-                      key={prop.id}
-                      property={prop}
-                      isFavourite={favourites.includes(prop.id)}
-                      onToggleFavourite={toggleFavourite}
-                      onSelectProperty={(p) => navigate(`/properties/${p.id}`)}
-                    />
+                    <div key={prop.id} className="col-12 col-md-6 col-lg-4">
+                      <PropertyCard
+                        property={prop}
+                        isFavourite={favourites.includes(prop.id)}
+                        onToggleFavourite={toggleFavourite}
+                        onSelectProperty={(p) => navigate(`/properties/${p.id}`)}
+                      />
+                    </div>
                   );
                 })}
               </div>
@@ -284,18 +356,19 @@ export default function UserDashboard() {
                 </p>
               </div>
             ) : (
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <div className="row g-4">
                 {savedProperties.map((prop) => (
-                  <PropertyCard
-                    key={prop.id}
-                    property={prop}
-                    isFavourite={favourites.includes(prop.id)}
-                    onToggleFavourite={async (id) => {
-                      await toggleFavourite(id);
-                      loadUserData();
-                    }}
-                    onSelectProperty={(p) => navigate(`/properties/${p.id}`)}
-                  />
+                  <div key={prop.id} className="col-12 col-md-6 col-lg-4">
+                    <PropertyCard
+                      property={prop}
+                      isFavourite={favourites.includes(prop.id)}
+                      onToggleFavourite={async (id) => {
+                        await toggleFavourite(id);
+                        loadUserData();
+                      }}
+                      onSelectProperty={(p) => navigate(`/properties/${p.id}`)}
+                    />
+                  </div>
                 ))}
               </div>
             )}
@@ -314,122 +387,134 @@ export default function UserDashboard() {
                 </p>
               </div>
             ) : (
-              myEnquiries.map((enq) => (
-                <div key={enq._id} className="rounded-2xl border border-surface-200 bg-white p-5 shadow-soft">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-base font-bold text-ink-900">{enq.propertyTitle}</h3>
-                    <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">
-                      {enq.status || 'New'}
-                    </span>
+              myEnquiries.map((enq) => {
+                const statusClass =
+                  enq.status === 'Closed'
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                    : enq.status === 'Contacted'
+                      ? 'border-navy-100 bg-navy-50 text-navy-950'
+                      : 'border-gold-200 bg-gold-50 text-amberwarm-700';
+                return (
+                  <div key={enq._id} className="eiq-card p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="mb-0 text-base font-bold text-ink-900">{enq.propertyTitle}</h3>
+                      <span className={`rounded-full border px-3 py-1 text-xs font-bold ${statusClass}`}>
+                        {enq.status || 'New'}
+                      </span>
+                    </div>
+                    <p className="mb-0 mt-2 text-sm text-ink-600">{enq.message}</p>
+                    <p className="mb-0 mt-2 text-xs text-ink-400">
+                      Sent on {new Date(enq.createdAt).toLocaleDateString('en-IN')}
+                    </p>
                   </div>
-                  <p className="mt-2 text-sm text-ink-600">{enq.message}</p>
-                  <p className="mt-2 text-xs text-ink-400">
-                    Sent on {new Date(enq.createdAt).toLocaleDateString('en-IN')}
-                  </p>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         )}
 
         {/* Tab 4: Profile & Security */}
         {activeTab === 'profile' && (
-          <div className="mt-6 grid gap-6 lg:grid-cols-2">
-            <form
-              onSubmit={handleProfileSave}
-              className="rounded-2xl border border-surface-200 bg-white p-6 shadow-soft space-y-4"
-            >
-              <div className="flex items-center gap-2">
-                <User className="h-5 w-5 text-brand-600" />
-                <h2 className="text-lg font-bold text-ink-900">Profile Details</h2>
-              </div>
-
-              {statusMsg.ok && (
-                <div className="flex items-center gap-2 rounded-xl bg-green-50 p-3 text-xs font-bold text-green-700">
-                  <CheckCircle2 className="h-4 w-4" /> {statusMsg.ok}
+          <div className="row g-4 mt-2">
+            <div className="col-12 col-lg-6">
+              <form onSubmit={handleProfileSave} className="eiq-card space-y-4 p-6">
+                <div className="flex items-center gap-2">
+                  <User className="h-5 w-5 text-gold-600" />
+                  <h2 className="mb-0 text-lg font-bold text-ink-900">Profile Details</h2>
                 </div>
-              )}
-              {statusMsg.err && (
-                <div className="flex items-center gap-2 rounded-xl bg-red-50 p-3 text-xs font-bold text-red-700">
-                  <AlertCircle className="h-4 w-4" /> {statusMsg.err}
+
+                {statusMsg.ok && (
+                  <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-700">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" /> {statusMsg.ok}
+                  </div>
+                )}
+                {statusMsg.err && (
+                  <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-bold text-rose-700">
+                    <AlertCircle className="h-4 w-4 shrink-0" /> {statusMsg.err}
+                  </div>
+                )}
+
+                <div>
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-600">
+                    Full Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={profileForm.name}
+                    onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
+                    className="eiq-input"
+                  />
                 </div>
-              )}
+                <div>
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-600">
+                    Phone
+                  </label>
+                  <input
+                    type="tel"
+                    value={profileForm.phone}
+                    onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
+                    placeholder="10-digit mobile number"
+                    className="eiq-input"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-600">
+                    City
+                  </label>
+                  <input
+                    type="text"
+                    value={profileForm.city}
+                    onChange={(e) => setProfileForm({ ...profileForm, city: e.target.value })}
+                    className="eiq-input"
+                  />
+                </div>
+                <button type="submit" className="eiq-btn-primary">
+                  <Save className="h-4 w-4 text-gold-400" /> Save Profile
+                </button>
+              </form>
+            </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-bold text-ink-600">Full Name</label>
-                <input
-                  type="text"
-                  required
-                  value={profileForm.name}
-                  onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
-                  className="w-full rounded-xl border border-surface-200 bg-surface-50 px-3.5 py-2.5 text-sm"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold text-ink-600">Phone</label>
-                <input
-                  type="tel"
-                  value={profileForm.phone}
-                  onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
-                  placeholder="10-digit mobile number"
-                  className="w-full rounded-xl border border-surface-200 bg-surface-50 px-3.5 py-2.5 text-sm"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold text-ink-600">City</label>
-                <input
-                  type="text"
-                  value={profileForm.city}
-                  onChange={(e) => setProfileForm({ ...profileForm, city: e.target.value })}
-                  className="w-full rounded-xl border border-surface-200 bg-surface-50 px-3.5 py-2.5 text-sm"
-                />
-              </div>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-700"
-              >
-                <Save className="h-4 w-4" /> Save Profile
-              </button>
-            </form>
-
-            <form
-              onSubmit={handlePasswordSave}
-              className="rounded-2xl border border-surface-200 bg-white p-6 shadow-soft space-y-4"
-            >
-              <div className="flex items-center gap-2">
-                <Lock className="h-5 w-5 text-brand-600" />
-                <h2 className="text-lg font-bold text-ink-900">Change Password</h2>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold text-ink-600">Current Password</label>
-                <input
-                  type="password"
-                  required
-                  value={pwdForm.currentPassword}
-                  onChange={(e) => setPwdForm({ ...pwdForm, currentPassword: e.target.value })}
-                  className="w-full rounded-xl border border-surface-200 bg-surface-50 px-3.5 py-2.5 text-sm"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold text-ink-600">New Password</label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={pwdForm.newPassword}
-                  onChange={(e) => setPwdForm({ ...pwdForm, newPassword: e.target.value })}
-                  className="w-full rounded-xl border border-surface-200 bg-surface-50 px-3.5 py-2.5 text-sm"
-                />
-              </div>
-              <button
-                type="submit"
-                className="inline-flex items-center gap-2 rounded-xl bg-ink-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-ink-800"
-              >
-                Update Password
-              </button>
-            </form>
+            <div className="col-12 col-lg-6">
+              <form onSubmit={handlePasswordSave} className="eiq-card space-y-4 p-6">
+                <div className="flex items-center gap-2">
+                  <Lock className="h-5 w-5 text-gold-600" />
+                  <h2 className="mb-0 text-lg font-bold text-ink-900">Change Password</h2>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-600">
+                    Current Password
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={pwdForm.currentPassword}
+                    onChange={(e) => setPwdForm({ ...pwdForm, currentPassword: e.target.value })}
+                    className="eiq-input"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-ink-600">
+                    New Password
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={pwdForm.newPassword}
+                    onChange={(e) => setPwdForm({ ...pwdForm, newPassword: e.target.value })}
+                    className="eiq-input"
+                  />
+                </div>
+                <button type="submit" className="eiq-btn-gold">
+                  Update Password
+                </button>
+              </form>
+            </div>
           </div>
         )}
+          </div>
+        </div>
       </div>
     </main>
   );

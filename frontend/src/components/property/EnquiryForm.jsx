@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Send, User, Mail, Phone, MessageSquare } from 'lucide-react';
+import { Send, User, Mail, Phone, MessageSquare, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { apiRequest } from '../../services/api';
 
@@ -47,7 +47,8 @@ export default function EnquiryForm({ property }) {
 
     if (!isMongoId) {
       setStatus({
-        success: 'Demo preview enquiry recorded! Sign in and submit on an approved live listing to notify the property owner in MongoDB.',
+        success:
+          'Demo preview enquiry recorded! Sign in and submit on an approved live listing to notify the property owner in MongoDB.',
         error: '',
       });
       setFormData((prev) => ({ ...prev, message: '' }));
@@ -85,36 +86,42 @@ export default function EnquiryForm({ property }) {
   };
 
   return (
-    <div id="enquiry-form" className="rounded-2xl bg-white p-6 shadow-soft">
-      <h2 className="text-xl font-bold text-ink-900">Send Property Enquiry</h2>
-
-      <p className="mt-2 text-sm text-ink-500">
+    <div id="enquiry-form" className="eiq-card p-6">
+      <div className="inline-flex items-center gap-1.5 rounded-full border border-gold-200 bg-gold-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amberwarm-700">
+        Direct Enquiry
+      </div>
+      <h2 className="mb-0 mt-3 text-xl font-bold text-ink-900">Send Property Enquiry</h2>
+      <p className="mb-0 mt-1.5 text-sm text-ink-500">
         Interested in {property.title}? Contact the owner directly.
       </p>
 
       {status.success && (
         <div
           role="status"
-          className="mt-5 rounded-xl bg-green-50 p-4 text-sm font-semibold text-green-700"
+          className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-semibold text-emerald-700"
         >
-          {status.success}
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{status.success}</span>
         </div>
       )}
 
       {status.error && (
         <div
           role="alert"
-          className="mt-5 rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-700"
+          className="mt-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs font-semibold text-rose-700"
         >
-          {status.error}
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{status.error}</span>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+      <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         <div>
-          <label className="mb-2 block text-sm font-semibold">Full Name</label>
-          <div className="flex items-center rounded-xl border px-3">
-            <User size={18} className="text-gray-400" />
+          <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-600">
+            Full Name
+          </label>
+          <div className="relative">
+            <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
             <input
               type="text"
               name="name"
@@ -122,15 +129,17 @@ export default function EnquiryForm({ property }) {
               onChange={handleChange}
               placeholder="Enter your name"
               required
-              className="w-full p-3 outline-none"
+              className="eiq-input pl-10"
             />
           </div>
         </div>
 
         <div>
-          <label className="mb-2 block text-sm font-semibold">Email Address</label>
-          <div className="flex items-center rounded-xl border px-3">
-            <Mail size={18} className="text-gray-400" />
+          <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-600">
+            Email Address
+          </label>
+          <div className="relative">
+            <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
             <input
               type="email"
               name="email"
@@ -138,15 +147,17 @@ export default function EnquiryForm({ property }) {
               onChange={handleChange}
               placeholder="Enter your email"
               required
-              className="w-full p-3 outline-none"
+              className="eiq-input pl-10"
             />
           </div>
         </div>
 
         <div>
-          <label className="mb-2 block text-sm font-semibold">Mobile Number</label>
-          <div className="flex items-center rounded-xl border px-3">
-            <Phone size={18} className="text-gray-400" />
+          <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-600">
+            Mobile Number
+          </label>
+          <div className="relative">
+            <Phone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
             <input
               type="tel"
               name="phone"
@@ -156,23 +167,25 @@ export default function EnquiryForm({ property }) {
               pattern="[0-9]{10}"
               maxLength={10}
               required
-              className="w-full p-3 outline-none"
+              className="eiq-input pl-10"
             />
           </div>
         </div>
 
         <div>
-          <label className="mb-2 block text-sm font-semibold">Your Message</label>
-          <div className="flex items-start rounded-xl border px-3">
-            <MessageSquare size={18} className="mt-4 text-gray-400" />
+          <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-600">
+            Your Message
+          </label>
+          <div className="relative">
+            <MessageSquare className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-ink-400" />
             <textarea
               name="message"
               value={formData.message}
               onChange={handleChange}
               placeholder="I am interested in this property..."
-              rows={4}
+              rows={3}
               required
-              className="w-full resize-none p-3 outline-none"
+              className="eiq-input resize-none pl-10 pt-3"
             />
           </div>
         </div>
@@ -180,9 +193,9 @@ export default function EnquiryForm({ property }) {
         <button
           type="submit"
           disabled={loading}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-3 font-bold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className="eiq-btn-primary w-full py-3"
         >
-          <Send size={18} />
+          <Send className="h-4 w-4 text-gold-400" />
           {loading ? 'Submitting...' : 'Submit Enquiry'}
         </button>
       </form>

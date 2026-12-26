@@ -1,7 +1,21 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { User, Mail, Lock, Eye, EyeOff, KeyRound, UserCheck, ArrowRight, AlertCircle, CheckCircle2 } from 'lucide-react';
+import {
+  User,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  KeyRound,
+  UserCheck,
+  ArrowRight,
+  AlertCircle,
+  CheckCircle2,
+  Sparkles,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import Logo from '../components/common/Logo';
+import AuthSplitLayout from '../components/common/AuthSplitLayout';
 
 export default function RegisterPage() {
   const { register, login } = useAuth();
@@ -65,17 +79,31 @@ export default function RegisterPage() {
   };
 
   return (
-    <main className="flex min-h-[calc(100vh-4rem)] items-center justify-center bg-surface-50 bg-grid-slate px-4 py-12">
-      <div className="w-full max-w-lg rounded-3xl border border-surface-200 bg-white p-7 shadow-elevated sm:p-9">
-        <h1 className="text-2xl font-extrabold text-ink-900 sm:text-3xl">
-          Create your EstateIQ account
-        </h1>
+    <AuthSplitLayout
+      maxWidth="max-w-lg"
+      image="https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1400&q=85"
+      headline="Join India’s Intelligent Luxury Property Network."
+      subtext="Register as a Buyer or Property Owner to save favourites, compare listings, and manage enquiries."
+    >
+      <div className="flex items-center justify-between gap-2">
+        <Link to="/" className="focus:outline-none lg:hidden">
+          <Logo size="sm" />
+        </Link>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-gold-200 bg-gold-50 px-3 py-1 text-xs font-bold text-amberwarm-700">
+          <Sparkles className="h-3.5 w-3.5 text-gold-600" />
+          Create Account
+        </span>
+      </div>
+
+      <h1 className="mt-5 text-2xl font-bold text-ink-900 sm:text-3xl">
+        Create your EstateIQ account
+      </h1>
         <p className="mt-1.5 text-sm text-ink-500">
           Choose your role to browse properties or list your own real estate.
         </p>
 
         {/* Role Selector */}
-        <div className="mt-5 grid grid-cols-2 gap-3">
+        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {[
             {
               id: 'user',
@@ -99,20 +127,20 @@ export default function RegisterPage() {
                 onClick={() => setFormData({ ...formData, role: item.id })}
                 className={`flex items-start gap-3 rounded-2xl border p-3.5 text-left transition ${
                   active
-                    ? 'border-brand-600 bg-brand-50/70 ring-2 ring-brand-500/20'
-                    : 'border-surface-200 bg-surface-50 hover:border-brand-300'
+                    ? 'border-navy-950 bg-gold-50/70 ring-2 ring-gold-500/30'
+                    : 'border-surface-200 bg-surface-50 hover:border-gold-400'
                 }`}
               >
                 <div
                   className={`mt-0.5 rounded-xl p-2 ${
-                    active ? 'bg-brand-600 text-white' : 'bg-white text-ink-600'
+                    active ? 'bg-navy-950 text-gold-400' : 'bg-white text-ink-600'
                   }`}
                 >
                   <Icon className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-ink-900">{item.label}</p>
-                  <p className="text-[11px] text-ink-500">{item.sub}</p>
+                  <p className="mb-0 text-sm font-bold text-ink-900">{item.label}</p>
+                  <p className="mb-0 text-[11px] text-ink-500">{item.sub}</p>
                 </div>
               </button>
             );
@@ -120,14 +148,14 @@ export default function RegisterPage() {
         </div>
 
         {error && (
-          <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm font-medium text-red-700">
+          <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm font-medium text-rose-700">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         {success && (
-          <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-green-200 bg-green-50 p-3.5 text-sm font-medium text-green-700">
+          <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm font-medium text-emerald-700">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{success}</span>
           </div>
@@ -144,9 +172,9 @@ export default function RegisterPage() {
                 type="text"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                placeholder="Vashu Patel"
+                placeholder="Enter your full name"
                 required
-                className="w-full rounded-xl border border-surface-200 bg-surface-50 py-3 pl-10 pr-4 text-sm font-medium text-ink-900 outline-none transition focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/20"
+                className="eiq-input py-3 pl-10 pr-4"
               />
             </div>
           </div>
@@ -163,7 +191,7 @@ export default function RegisterPage() {
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 placeholder="you@example.com"
                 required
-                className="w-full rounded-xl border border-surface-200 bg-surface-50 py-3 pl-10 pr-4 text-sm font-medium text-ink-900 outline-none transition focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/20"
+                className="eiq-input py-3 pl-10 pr-4"
               />
             </div>
           </div>
@@ -181,12 +209,13 @@ export default function RegisterPage() {
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                   placeholder="Min 6 chars"
                   required
-                  className="w-full rounded-xl border border-surface-200 bg-surface-50 py-3 pl-10 pr-10 text-sm font-medium text-ink-900 outline-none transition focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/20"
+                  className="eiq-input py-3 pl-10 pr-10"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-700"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-navy-950"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -205,7 +234,7 @@ export default function RegisterPage() {
                   onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
                   placeholder="Re-enter password"
                   required
-                  className="w-full rounded-xl border border-surface-200 bg-surface-50 py-3 pl-10 pr-4 text-sm font-medium text-ink-900 outline-none transition focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/20"
+                  className="eiq-input py-3 pl-10 pr-4"
                 />
               </div>
             </div>
@@ -214,20 +243,21 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={loading}
-            className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="eiq-btn-primary mt-2 w-full py-3"
           >
-            {loading ? 'Creating account...' : `Register as ${formData.role === 'owner' ? 'Property Owner' : 'Buyer / Tenant'}`}
-            {!loading && <ArrowRight className="h-4 w-4" />}
+            {loading
+              ? 'Creating account...'
+              : `Register as ${formData.role === 'owner' ? 'Property Owner' : 'Buyer / Tenant'}`}
+            {!loading && <ArrowRight className="h-4 w-4 text-gold-400" />}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-ink-500">
-          Already registered?{' '}
-          <Link to="/login" className="font-bold text-brand-700 hover:underline">
-            Sign in
-          </Link>
-        </p>
-      </div>
-    </main>
+      <p className="mb-0 mt-6 border-t border-surface-100 pt-5 text-center text-sm text-ink-500">
+        Already registered?{' '}
+        <Link to="/login" className="font-bold text-navy-950 hover:text-gold-600 hover:underline">
+          Sign in
+        </Link>
+      </p>
+    </AuthSplitLayout>
   );
 }

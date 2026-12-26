@@ -10,7 +10,6 @@ export default function PlotCalculator() {
   const numericLength = Math.max(0, Number(length) || 0);
   const numericWidth = Math.max(0, Number(width) || 0);
 
-  // Convert input dimensions to sq. ft. first deterministically
   const areaSqFt =
     unit === 'ft'
       ? numericLength * numericWidth
@@ -23,11 +22,11 @@ export default function PlotCalculator() {
   const areaAcres = areaSqFt / 43560;
 
   return (
-    <section id="plot-calculator" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-      <div className="overflow-hidden rounded-3xl border border-surface-200 bg-white shadow-soft">
-        <div className="grid grid-cols-1 lg:grid-cols-12">
+    <section id="plot-calculator" className="container pb-16">
+      <div className="eiq-card overflow-hidden">
+        <div className="row g-0">
           {/* Left explanation + inputs */}
-          <div className="p-6 sm:p-10 lg:col-span-7">
+          <div className="col-12 col-lg-7 p-6 sm:p-10">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="brand">
                 <Calculator className="h-3.5 w-3.5" />
@@ -36,52 +35,48 @@ export default function PlotCalculator() {
               <Badge variant="neutral">Exact Unit Math</Badge>
             </div>
 
-            <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">
+            <h2 className="mt-4 text-2xl font-extrabold text-ink-900 sm:text-3xl">
               Plot Size &amp; Unit Converter
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-500">
               Enter your plot length and width to calculate exact area across sq. ft., sq. yd. (Gaj), sq. m., and acres.
             </p>
 
-            <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-ink-500">
+            <div className="row g-3 mt-4">
+              <div className="col-12 col-sm-4">
+                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-500">
                   Length
                 </label>
-                <div className="mt-1.5 relative">
-                  <input
-                    type="number"
-                    min="0"
-                    value={length}
-                    onChange={(e) => setLength(e.target.value)}
-                    className="w-full rounded-xl border border-surface-200 bg-surface-50 px-3.5 py-2.5 text-sm font-bold text-ink-900 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-                  />
-                </div>
+                <input
+                  type="number"
+                  min="0"
+                  value={length}
+                  onChange={(e) => setLength(e.target.value)}
+                  className="eiq-input font-bold"
+                />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-ink-500">
+              <div className="col-12 col-sm-4">
+                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-500">
                   Width
                 </label>
-                <div className="mt-1.5 relative">
-                  <input
-                    type="number"
-                    min="0"
-                    value={width}
-                    onChange={(e) => setWidth(e.target.value)}
-                    className="w-full rounded-xl border border-surface-200 bg-surface-50 px-3.5 py-2.5 text-sm font-bold text-ink-900 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20"
-                  />
-                </div>
+                <input
+                  type="number"
+                  min="0"
+                  value={width}
+                  onChange={(e) => setWidth(e.target.value)}
+                  className="eiq-input font-bold"
+                />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-ink-500">
+              <div className="col-12 col-sm-4">
+                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-500">
                   Input Unit
                 </label>
                 <select
                   value={unit}
                   onChange={(e) => setUnit(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-surface-200 bg-surface-50 px-3.5 py-2.5 text-sm font-bold text-ink-900 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+                  className="eiq-input font-bold"
                 >
                   <option value="ft">Feet (ft)</option>
                   <option value="yd">Yards (yd)</option>
@@ -104,7 +99,7 @@ export default function PlotCalculator() {
                     setWidth(preset.w);
                     setUnit(preset.u);
                   }}
-                  className="rounded-lg border border-surface-200 bg-surface-50 px-3 py-1.5 text-xs font-semibold text-ink-700 transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800"
+                  className="rounded-xl border border-surface-200 bg-surface-50 px-3 py-1.5 text-xs font-semibold text-ink-700 transition-colors hover:border-gold-400 hover:bg-gold-50 hover:text-navy-950"
                 >
                   {preset.label}
                 </button>
@@ -113,43 +108,43 @@ export default function PlotCalculator() {
           </div>
 
           {/* Right live results */}
-          <div className="flex flex-col justify-between bg-gradient-to-br from-ink-900 via-ink-900 to-brand-900 p-6 text-white sm:p-10 lg:col-span-5">
+          <div className="col-12 col-lg-5 flex flex-col justify-between bg-navy-950 p-6 text-white sm:p-10">
             <div>
-              <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-teal-300">
+              <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-gold-300">
                 <span className="inline-flex items-center gap-1.5">
-                  <Ruler className="h-4 w-4" />
+                  <Ruler className="h-4 w-4 text-gold-400" />
                   Calculated Plot Area
                 </span>
                 <ArrowRightLeft className="h-4 w-4 opacity-70" />
               </div>
 
               <div className="mt-4">
-                <div className="text-4xl font-extrabold tracking-tight">
+                <div className="font-display text-4xl font-extrabold tracking-tight text-white">
                   {areaSqFt.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-                  <span className="ml-2 text-lg font-semibold text-teal-300">sq. ft.</span>
+                  <span className="ml-2 text-lg font-semibold text-gold-400">sq. ft.</span>
                 </div>
-                <p className="mt-1 text-xs text-slate-300">
+                <p className="mb-0 mt-1 text-xs text-slate-300">
                   Dimensions: {numericLength} × {numericWidth} {unit}
                 </p>
               </div>
             </div>
 
-            <div className="mt-8 grid grid-cols-3 gap-3 border-t border-white/10 pt-6">
-              <div className="rounded-xl bg-white/5 p-3">
-                <p className="text-[11px] font-medium text-slate-400">Sq. Yards / Gaj</p>
-                <p className="mt-1 text-base font-bold text-white">
+            <div className="mt-8 grid grid-cols-1 gap-3 border-t border-white/10 pt-6 sm:grid-cols-3">
+              <div className="rounded-xl border border-white/10 bg-white/5 p-3.5 backdrop-blur-md">
+                <p className="mb-0 text-[11px] font-medium text-gold-200/80">Sq. Yards / Gaj</p>
+                <p className="mb-0 mt-1 text-base font-bold text-white">
                   {areaSqYd.toLocaleString(undefined, { maximumFractionDigits: 2 })}
                 </p>
               </div>
-              <div className="rounded-xl bg-white/5 p-3">
-                <p className="text-[11px] font-medium text-slate-400">Sq. Meters</p>
-                <p className="mt-1 text-base font-bold text-white">
+              <div className="rounded-xl border border-white/10 bg-white/5 p-3.5 backdrop-blur-md">
+                <p className="mb-0 text-[11px] font-medium text-gold-200/80">Sq. Meters</p>
+                <p className="mb-0 mt-1 text-base font-bold text-white">
                   {areaSqM.toLocaleString(undefined, { maximumFractionDigits: 2 })}
                 </p>
               </div>
-              <div className="rounded-xl bg-white/5 p-3">
-                <p className="text-[11px] font-medium text-slate-400">Acres</p>
-                <p className="mt-1 text-base font-bold text-white">
+              <div className="rounded-xl border border-white/10 bg-white/5 p-3.5 backdrop-blur-md">
+                <p className="mb-0 text-[11px] font-medium text-gold-200/80">Acres</p>
+                <p className="mb-0 mt-1 text-base font-bold text-white">
                   {areaAcres.toFixed(4)}
                 </p>
               </div>

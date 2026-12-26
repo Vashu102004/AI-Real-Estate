@@ -17,6 +17,7 @@ function buildPropertyFilter(queryParams = {}) {
         location,
         listingType,
         propertyType,
+        category,
         minPrice,
         maxPrice,
         bedrooms,
@@ -50,12 +51,23 @@ function buildPropertyFilter(queryParams = {}) {
         filter.listingType = listingType;
     }
 
-    if (propertyType && propertyType.trim() && propertyType.trim().toLowerCase() !== 'all') {
-        const typeVal = propertyType.trim();
-        if (typeVal.toLowerCase() === 'residential') {
+    const categoryFilterVal = (category || propertyType || '').trim();
+    if (categoryFilterVal && categoryFilterVal.toLowerCase() !== 'all') {
+        const lowerVal = categoryFilterVal.toLowerCase();
+        if (lowerVal === 'residential') {
             filter.propertyType = { $in: ['House', 'Flat'] };
+        } else if (lowerVal === 'land') {
+            filter.propertyType = 'Land';
+        } else if (lowerVal === 'commercial') {
+            filter.propertyType = 'Commercial';
+        } else if (lowerVal === 'rental' || lowerVal === 'pg') {
+            filter.propertyType = 'PG';
+        } else if (lowerVal === 'house') {
+            filter.propertyType = 'House';
+        } else if (lowerVal === 'flat') {
+            filter.propertyType = 'Flat';
         } else {
-            filter.propertyType = typeVal;
+            filter.propertyType = categoryFilterVal;
         }
     }
 
@@ -123,6 +135,8 @@ const addProperty = async (req, res) => {
             title,
             description,
             propertyType,
+            category,
+            subType,
             listingType,
             price,
             city,
@@ -142,6 +156,8 @@ const addProperty = async (req, res) => {
             title,
             description,
             propertyType,
+            ...(category ? { category } : {}),
+            ...(subType !== undefined ? { subType } : {}),
             listingType,
             price,
             city: city || 'Indore',
@@ -389,6 +405,8 @@ const updateProperty = async (req, res) => {
             'title',
             'description',
             'propertyType',
+            'category',
+            'subType',
             'listingType',
             'price',
             'city',

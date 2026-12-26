@@ -1,11 +1,15 @@
 import React from 'react';
 
 const VARIANTS = {
-  brand: 'bg-brand-50 text-brand-700 border-brand-200',
-  dark: 'bg-ink-900 text-white border-ink-900',
-  amber: 'bg-amberwarm-50 text-amberwarm-700 border-amberwarm-100',
-  neutral: 'bg-surface-100 text-ink-700 border-surface-200',
-  glass: 'bg-white/90 backdrop-blur-md text-ink-900 border-white/60 shadow-sm',
+  brand: 'bg-gold-50/90 text-amberwarm-700 border-gold-200 backdrop-blur-sm',
+  navy: 'bg-navy-950/90 text-white border-navy-950 backdrop-blur-sm',
+  gold: 'bg-gold-500/95 text-navy-950 border-gold-400 backdrop-blur-sm',
+  dark: 'bg-navy-950/90 text-white border-navy-950 backdrop-blur-sm',
+  amber: 'bg-gold-50/90 text-amberwarm-700 border-gold-200 backdrop-blur-sm',
+  neutral: 'bg-white/80 text-ink-700 border-surface-200 backdrop-blur-sm',
+  glass: 'bg-white/80 backdrop-blur-md text-navy-950 border-white/70 shadow-sm',
+  success: 'bg-emerald-50/90 text-emerald-700 border-emerald-200',
+  danger: 'bg-rose-50/90 text-rose-700 border-rose-200',
 };
 
 export default function Badge({ children, variant = 'neutral', className = '' }) {

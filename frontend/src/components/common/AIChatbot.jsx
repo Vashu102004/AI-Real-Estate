@@ -20,7 +20,9 @@ function searchDemoPropertiesLocally(query) {
   const bhkMatch = lower.match(/(\d+)\s*(?:bhk|bed|beds|bedroom)/);
   const bedrooms = bhkMatch ? Number(bhkMatch[1]) : null;
 
-  const maxMatch = lower.match(/(?:under|below|max|within)\s*(?:₹|rs\.?)?\s*(\d+(?:\.\d+)?)\s*(cr|crore|lakh|lac|l|k)?/);
+  const maxMatch = lower.match(
+    /(?:under|below|max|within)\s*(?:₹|rs\.?)?\s*(\d+(?:\.\d+)?)\s*(cr|crore|lakh|lac|l|k)?/
+  );
   let maxPrice = null;
   if (maxMatch) {
     const val = parseFloat(maxMatch[1]);
@@ -31,7 +33,16 @@ function searchDemoPropertiesLocally(query) {
     else maxPrice = val;
   }
 
-  const localityHints = ['vijay nagar', 'palasia', 'nipania', 'bhawarkua', 'super corridor', 'ab road', 'scheme no. 140', 'bicholi'];
+  const localityHints = [
+    'vijay nagar',
+    'palasia',
+    'nipania',
+    'bhawarkua',
+    'super corridor',
+    'ab road',
+    'scheme no. 140',
+    'bicholi',
+  ];
   const matchedLocality = localityHints.find((loc) => lower.includes(loc));
 
   const matches = normalized.filter((p) => {
@@ -39,7 +50,8 @@ function searchDemoPropertiesLocally(query) {
     if (wantsBuy && p.listingType !== 'Buy') return false;
     if (bedrooms && (p.bedrooms || 0) < bedrooms) return false;
     if (maxPrice && p.price > maxPrice) return false;
-    if (matchedLocality && !`${p.locality} ${p.title}`.toLowerCase().includes(matchedLocality)) return false;
+    if (matchedLocality && !`${p.locality} ${p.title}`.toLowerCase().includes(matchedLocality))
+      return false;
     if (/\b(commercial|office|shop)\b/.test(lower) && p.category !== 'commercial') return false;
     if (/\b(plot|land)\b/.test(lower) && p.category !== 'land') return false;
     if (/\b(pg|hostel)\b/.test(lower) && p.category !== 'rental') return false;
@@ -63,7 +75,7 @@ function searchDemoPropertiesLocally(query) {
   }
 
   return {
-    text: 'Live backend server (http://localhost:5000) is not reachable right now. Start it with "cd backend && npm run dev", or browse & filter listings directly on the Explore page!',
+    text: 'Live backend server (http://localhost:5000) is not reachable right now. Start it with "cd backend && npm run dev", or browse & filter listings directly on the Properties page!',
     properties: [],
   };
 }
@@ -133,18 +145,22 @@ export default function AIChatbot() {
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-40">
+    <div className="fixed bottom-4 right-4 z-40 sm:bottom-5 sm:right-5">
       {open ? (
-        <div className="flex h-[500px] w-[calc(100vw-2.5rem)] max-w-sm flex-col overflow-hidden rounded-3xl border border-surface-200 bg-white shadow-elevated">
+        <div className="flex h-[500px] max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-3xl border border-white/75 bg-white/90 backdrop-blur-xl shadow-elevated">
           {/* Header */}
-          <div className="flex items-center justify-between bg-ink-900 px-5 py-4 text-white">
+          <div className="flex items-center justify-between bg-navy-950 px-5 py-4 text-white">
             <div className="flex items-center gap-2.5">
-              <div className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-brand-500 text-ink-950">
+              <div className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gold-500 text-navy-950">
                 <Sparkles className="h-4 w-4" />
               </div>
               <div>
-                <p className="text-sm font-extrabold leading-none">EstateIQ AI Assistant</p>
-                <p className="mt-1 text-[11px] text-slate-300">Powered by Gemini &amp; Live Listings</p>
+                <p className="mb-0 text-sm font-extrabold leading-none text-white">
+                  EstateIQ AI Assistant
+                </p>
+                <p className="mb-0 mt-1 text-[11px] text-gold-200/80">
+                  Powered by Gemini &amp; Live Listings
+                </p>
               </div>
             </div>
             <button
@@ -158,7 +174,7 @@ export default function AIChatbot() {
           </div>
 
           {/* Messages */}
-          <div className="flex-1 space-y-3 overflow-y-auto bg-surface-50 p-4">
+          <div className="flex-1 space-y-3 overflow-y-auto bg-ivory p-4">
             {messages.map((msg, idx) => (
               <div
                 key={idx}
@@ -167,7 +183,7 @@ export default function AIChatbot() {
                 <div
                   className={`max-w-[85%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed ${
                     msg.sender === 'user'
-                      ? 'bg-brand-600 text-white'
+                      ? 'bg-navy-950 text-white'
                       : 'border border-surface-200 bg-white text-ink-800 shadow-sm'
                   }`}
                 >
@@ -181,12 +197,12 @@ export default function AIChatbot() {
                         key={p.id}
                         to={`/properties/${p.id}`}
                         onClick={() => setOpen(false)}
-                        className="flex items-center justify-between rounded-xl border border-brand-200 bg-brand-50 px-3 py-2 text-xs font-bold text-brand-900 hover:bg-brand-100"
+                        className="flex items-center justify-between rounded-xl border border-gold-200 bg-gold-50 px-3 py-2 text-xs font-bold text-navy-950 hover:bg-gold-100"
                       >
                         <span className="truncate pr-2">
                           {p.title} • {p.price}
                         </span>
-                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-gold-600" />
                       </Link>
                     ))}
                   </div>
@@ -208,7 +224,7 @@ export default function AIChatbot() {
                 key={q}
                 type="button"
                 onClick={() => sendMessage(q)}
-                className="shrink-0 rounded-full border border-surface-200 bg-surface-50 px-2.5 py-1 text-[11px] font-medium text-ink-600 hover:border-brand-300 hover:text-brand-700"
+                className="shrink-0 rounded-full border border-surface-200 bg-surface-50 px-2.5 py-1 text-[11px] font-medium text-ink-700 hover:border-gold-400 hover:bg-gold-50 hover:text-navy-950"
               >
                 {q}
               </button>
@@ -228,12 +244,12 @@ export default function AIChatbot() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask about properties..."
-              className="flex-1 rounded-xl border border-surface-200 bg-surface-50 px-3 py-2 text-xs outline-none focus:border-brand-500 focus:bg-white"
+              className="eiq-input flex-1 py-2 text-xs"
             />
             <button
               type="submit"
               disabled={loading || !input.trim()}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-50"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-navy-950 text-gold-400 transition hover:bg-navy-900 disabled:opacity-50"
               aria-label="Send message"
             >
               <Send className="h-4 w-4" />
@@ -244,9 +260,9 @@ export default function AIChatbot() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex items-center gap-2 rounded-full bg-ink-900 px-5 py-3.5 text-sm font-bold text-white shadow-elevated transition hover:bg-brand-700"
+          className="inline-flex items-center gap-2 rounded-full border border-gold-500/40 bg-navy-950 px-5 py-3.5 text-sm font-bold text-white shadow-elevated transition hover:bg-navy-900"
         >
-          <MessageCircle className="h-5 w-5 text-teal-300" />
+          <MessageCircle className="h-5 w-5 text-gold-400" />
           <span>Ask AI</span>
         </button>
       )}

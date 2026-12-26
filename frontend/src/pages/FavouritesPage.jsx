@@ -44,50 +44,65 @@ export default function FavouritesPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-surface-50 px-4 py-12 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-brand-600">
-              Saved Collection
-            </p>
-            <h1 className="mt-1 text-3xl font-extrabold text-ink-900">
-              Favourite Properties ({combined.length})
-            </h1>
+    <main className="min-h-screen bg-ivory">
+      <section className="border-b border-surface-200 bg-white/80 py-9 backdrop-blur-md">
+        <div className="container">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span className="eiq-glass-badge inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-navy-950">
+                Saved Collection
+              </span>
+              <h1 className="mt-3 text-3xl font-bold text-navy-950">
+                Favourite Properties ({combined.length})
+              </h1>
+              <p className="mb-0 mt-1 text-sm text-ink-500">
+                Your shortlisted properties for quick review and comparison.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => navigate('/properties')}
+              className="eiq-btn-gold"
+            >
+              Explore More
+              <ArrowRight className="h-4 w-4" />
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => navigate('/properties')}
-            className="inline-flex items-center gap-2 rounded-xl bg-ink-900 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-700"
-          >
-            Explore More
-            <ArrowRight className="h-4 w-4" />
-          </button>
         </div>
+      </section>
 
+      <div className="container py-8">
         {loading ? (
-          <div className="mt-8 rounded-2xl bg-white p-12 text-center text-sm text-ink-500">
+          <div className="eiq-card p-12 text-center text-sm text-ink-500">
             Loading saved properties...
           </div>
         ) : combined.length === 0 ? (
-          <div className="mt-8 rounded-3xl border border-dashed border-surface-200 bg-white p-14 text-center">
+          <div className="rounded-3xl border border-dashed border-surface-200 bg-white p-14 text-center">
             <Heart className="mx-auto h-12 w-12 text-ink-300" />
             <h2 className="mt-4 text-lg font-bold text-ink-900">No saved properties yet</h2>
             <p className="mt-1 text-sm text-ink-500">
               Tap the heart icon on any listing to save and compare it later.
             </p>
+            <button
+              type="button"
+              onClick={() => navigate('/properties')}
+              className="eiq-btn-primary mt-5 text-xs"
+            >
+              Browse Properties
+            </button>
           </div>
         ) : (
-          <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="row g-4">
             {combined.map((prop) => (
-              <PropertyCard
-                key={prop.id}
-                property={prop}
-                isFavourite={favourites.includes(prop.id)}
-                onToggleFavourite={toggleFavourite}
-                onSelectProperty={(p) => navigate(`/properties/${p.id}`)}
-              />
+              <div key={prop.id} className="col-12 col-md-6 col-lg-4">
+                <PropertyCard
+                  property={prop}
+                  isFavourite={favourites.includes(prop.id)}
+                  onToggleFavourite={toggleFavourite}
+                  onSelectProperty={(p) => navigate(`/properties/${p.id}`)}
+                />
+              </div>
             ))}
           </div>
         )}

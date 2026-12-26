@@ -18,7 +18,8 @@ export function normalizeProperty(raw) {
   if (!raw) return null;
   const id = raw._id || raw.id;
   const purpose = raw.listingType || raw.purpose || 'Buy';
-  const subType = raw.propertyType || raw.subType || 'Flat';
+  const propertyType = raw.propertyType || 'Flat';
+  const subType = raw.subType || raw.propertyType || 'Flat';
   const locality = raw.location || raw.locality || 'Indore';
   const city = raw.city || 'Indore';
   const images = Array.isArray(raw.images) && raw.images.length > 0
@@ -42,8 +43,8 @@ export function normalizeProperty(raw) {
     purpose,
     listingType: purpose,
     subType,
-    propertyType: subType,
-    category: raw.category || categoryMap[subType] || 'residential',
+    propertyType,
+    category: raw.category || categoryMap[propertyType] || 'residential',
     locality,
     location: locality,
     city,

@@ -5,24 +5,24 @@ import Badge from './Badge';
 const MODAL_CONTENT = {
   login: {
     icon: Lock,
-    badge: 'Day 4 Roadmap',
+    badge: 'Portal Access',
     title: 'User & Owner Sign In',
     description:
-      'Role-based JWT authentication (Buyer/User, Property Owner, and seeded Admin) will be wired in Day 4. Today is our Day 1 UI/UX foundation milestone.',
+      'Sign in with your Buyer, Property Owner, or Admin account to access personalized dashboards, saved properties, and enquiries.',
   },
   owner: {
     icon: Building2,
-    badge: 'Day 2 & Day 5 Roadmap',
+    badge: 'Owner Studio',
     title: 'Owner Property Listing Studio',
     description:
-      'Owners will be able to submit properties with purpose (Buy/Rent), area, dimensions, Cloudinary photos, and Google Maps pin — starting with UI screens on Day 2.',
+      'Owners can submit properties with purpose (Buy/Rent), area, dimensions, photos, and Google Maps coordinates.',
   },
   saved: {
     icon: Heart,
-    badge: 'Interactive Day 1 Preview',
+    badge: 'Saved Collection',
     title: 'Saved Favourites List',
     description:
-      'You can click the Heart icon on any Indore demo card right now to test saved state in the UI. Persistent MongoDB favourites will be added in Day 7.',
+      'Click the Heart icon on any listing to save it to your collection and compare properties side-by-side.',
   },
 };
 
@@ -33,21 +33,21 @@ export default function PreviewActionModal({ mode, favouritesCount = 0, onClose 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/70 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-3xl border border-surface-200 bg-white p-6 shadow-elevated sm:p-7"
+        className="w-full max-w-md rounded-3xl border border-white/75 bg-white/95 p-6 shadow-elevated backdrop-blur-xl sm:p-7"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between">
-          <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
+          <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-navy-950 text-gold-400">
             <Icon className="h-5 w-5" />
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full p-1.5 text-ink-400 hover:bg-surface-100 hover:text-ink-900"
+            className="rounded-full p-1.5 text-ink-400 hover:bg-surface-100 hover:text-navy-950"
             aria-label="Close"
           >
             <X className="h-5 w-5" />
@@ -60,7 +60,8 @@ export default function PreviewActionModal({ mode, favouritesCount = 0, onClose 
           <p className="mt-2 text-sm leading-relaxed text-ink-500">{info.description}</p>
           {mode === 'saved' && (
             <div className="mt-4 rounded-xl border border-surface-200 bg-surface-50 px-4 py-3 text-sm font-semibold text-ink-800">
-              Currently saved in this session: <span className="text-brand-700">{favouritesCount}</span> listing(s)
+              Currently saved in this session:{' '}
+              <span className="font-bold text-navy-950">{favouritesCount}</span> listing(s)
             </div>
           )}
         </div>
@@ -68,7 +69,7 @@ export default function PreviewActionModal({ mode, favouritesCount = 0, onClose 
         <button
           type="button"
           onClick={onClose}
-          className="mt-6 w-full rounded-xl bg-ink-900 py-2.5 text-sm font-semibold text-white transition hover:bg-ink-800"
+          className="eiq-btn-primary mt-6 w-full py-2.5"
         >
           Got it
         </button>

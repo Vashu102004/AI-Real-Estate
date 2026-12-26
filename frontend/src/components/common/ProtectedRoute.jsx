@@ -8,8 +8,11 @@ export default function ProtectedRoute({ children, allowedRoles }) {
 
   if (loading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-600 border-t-transparent" />
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 bg-surface-50">
+        <div className="h-9 w-9 animate-spin rounded-full border-[3px] border-gold-500 border-t-navy-950" />
+        <p className="text-xs font-semibold uppercase tracking-widest text-ink-500">
+          Verifying Session
+        </p>
       </div>
     );
   }

@@ -3,20 +3,95 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --eiq-navy: #101D35;
+    --eiq-navy-secondary: #192C4A;
+    --eiq-gold: #C6A46A;
+    --eiq-gold-light: #E8D7B5;
+    --eiq-ivory: #F7F6F2;
+    --eiq-light-bg: #F4F6F8;
+    --eiq-text: #172033;
+    --eiq-text-muted: #667085;
+  }
+
   html {
     scroll-behavior: smooth;
-    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    font-family: 'Inter', system-ui, sans-serif;
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   body {
-    @apply bg-surface-50 text-ink-900;
+    background-color: #F7F6F2;
+    color: #172033;
+    font-family: 'Inter', system-ui, sans-serif;
+    overflow-x: clip;
+    max-width: 100%;
+  }
+
+  main {
+    overflow-x: clip;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Playfair Display', Georgia, serif;
+    color: #172033;
+    letter-spacing: -0.015em;
+  }
+
+  a {
+    text-decoration: none;
+    color: inherit;
+  }
+}
+
+@layer components {
+  .eiq-card {
+    @apply rounded-2xl border border-surface-200/90 bg-white shadow-soft transition-all duration-300;
+  }
+
+  .eiq-glass {
+    @apply rounded-2xl border border-white/75 bg-white/80 backdrop-blur-xl shadow-glass transition-all duration-300;
+  }
+
+  .eiq-glass-dark {
+    @apply rounded-2xl border border-white/15 bg-navy-950/80 backdrop-blur-xl shadow-elevated transition-all duration-300;
+  }
+
+  .eiq-glass-badge {
+    @apply border border-white/65 bg-white/80 backdrop-blur-md shadow-sm;
+  }
+
+  .eiq-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-navy-950 px-5 py-2.5 font-sans text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-navy-900 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-gold-500/40 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .eiq-btn-gold {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gold-500 px-5 py-2.5 font-sans text-sm font-semibold text-navy-950 shadow-sm transition-all duration-200 hover:bg-gold-400 hover:shadow-gold focus:outline-none focus:ring-2 focus:ring-gold-500/40 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .eiq-btn-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-surface-200 bg-white/90 px-4 py-2.5 font-sans text-sm font-semibold text-ink-900 transition-all duration-200 hover:border-gold-500/60 hover:bg-gold-50/40 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .eiq-input {
+    @apply w-full rounded-xl border border-surface-200 bg-white/90 px-3.5 py-2.5 font-sans text-sm font-medium text-ink-900 placeholder:text-ink-400 transition-colors focus:border-navy-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-gold-500/25;
   }
 }
 
 @layer utilities {
   .bg-grid-slate {
-    background-image: linear-gradient(to right, rgba(15, 23, 42, 0.04) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
-    background-size: 32px 32px;
+    background-image: linear-gradient(to right, rgba(16, 29, 53, 0.03) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(16, 29, 53, 0.03) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

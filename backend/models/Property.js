@@ -19,6 +19,27 @@ const propertySchema = new mongoose.Schema({
         required: true
     },
 
+    category: {
+        type: String,
+        enum: ['residential', 'land', 'commercial', 'rental'],
+        default: function () {
+            const map = {
+                House: 'residential',
+                Flat: 'residential',
+                Land: 'land',
+                Commercial: 'commercial',
+                PG: 'rental'
+            };
+            return map[this.propertyType] || 'residential';
+        }
+    },
+
+    subType: {
+        type: String,
+        trim: true,
+        default: ''
+    },
+
     listingType: {
         type: String,
         enum: ['Buy', 'Rent'],
@@ -116,6 +137,6 @@ const propertySchema = new mongoose.Schema({
     timestamps: true
 });
 
-propertySchema.index({ city: 1, location: 1, listingType: 1, propertyType: 1, price: 1, status: 1 });
+propertySchema.index({ city: 1, location: 1, listingType: 1, propertyType: 1, category: 1, price: 1, status: 1 });
 
 module.exports = mongoose.model('Property', propertySchema);

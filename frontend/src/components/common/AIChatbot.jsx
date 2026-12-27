@@ -96,6 +96,10 @@ export default function AIChatbot() {
     const query = (textToSend ?? input).trim();
     if (!query || loading) return;
 
+    const historyPayload = messages
+      .slice(-8)
+      .map((m) => ({ sender: m.sender, text: m.text }));
+
     setMessages((prev) => [...prev, { sender: 'user', text: query }]);
     setInput('');
     setLoading(true);
@@ -103,7 +107,7 @@ export default function AIChatbot() {
     try {
       const res = await apiRequest('/ai/chat', {
         method: 'POST',
-        body: JSON.stringify({ message: query }),
+        body: JSON.stringify({ message: query, history: historyPayload }),
       });
 
       setMessages((prev) => [
@@ -112,6 +116,8 @@ export default function AIChatbot() {
           sender: 'bot',
           text: res.reply,
           properties: res.suggestedProperties || [],
+          aiWarning: res.aiWarning || null,
+          aiMode: res.aiMode || null,
         },
       ]);
     } catch (err) {
@@ -190,18 +196,36 @@ export default function AIChatbot() {
                   {msg.text}
                 </div>
 
+                {msg.aiWarning && (
+                  <p className="mb-0 mt-1 max-w-[85%] text-[10px] text-amber-700">
+                    Note: {msg.aiWarning}
+                  </p>
+                )}
+
                 {msg.properties?.length > 0 && (
-                  <div className="mt-2 w-[85%] space-y-1.5">
+                  <div className="mt-2 w-[90%] space-y-1.5">
                     {msg.properties.map((p) => (
                       <Link
                         key={p.id}
                         to={`/properties/${p.id}`}
                         onClick={() => setOpen(false)}
-                        className="flex items-center justify-between rounded-xl border border-gold-200 bg-gold-50 px-3 py-2 text-xs font-bold text-navy-950 hover:bg-gold-100"
+                        className="flex items-center gap-2.5 rounded-xl border border-gold-200 bg-gold-50 p-2 text-xs text-navy-950 transition hover:bg-gold-100"
                       >
-                        <span className="truncate pr-2">
-                          {p.title} • {p.price}
-                        </span>
+                        {p.image ? (
+                          <img
+                            src={p.image}
+                            alt={p.title}
+                            className="h-11 w-14 shrink-0 rounded-lg object-cover"
+                          />
+                        ) : null}
+                        <div className="min-w-0 flex-1">
+                          <p className="mb-0 truncate font-bold text-navy-950">{p.title}</p>
+                          <p className="mb-0 truncate text-[10px] text-ink-600">
+                            {p.price}
+                            {p.bedrooms ? ` • ${p.bedrooms} BHK` : ''}
+                            {p.location ? ` • ${p.location}` : ''}
+                          </p>
+                        </div>
                         <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-gold-600" />
                       </Link>
                     ))}

@@ -4,43 +4,81 @@ const { buildPropertyFilter } = require('./propertyController');
 
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
-async function callGemini(prompt, expectJson = false) {
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) return null;
+async function callGeminiDetailed(promptOrContents, expectJson = false, timeoutMs = 15000, systemInstruction = null) {
+    const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+    if (!apiKey) {
+        return { ok: false, data: null, reason: 'missing_api_key', error: 'GEMINI_API_KEY is not configured in backend/.env.' };
+    }
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const contents = Array.isArray(promptOrContents)
+        ? promptOrContents
+        : [{ role: 'user', parts: [{ text: String(promptOrContents) }] }];
 
     const body = {
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        ...(systemInstruction
+            ? { systemInstruction: { parts: [{ text: systemInstruction }] } }
+            : {}),
+        contents,
         generationConfig: {
             temperature: expectJson ? 0.1 : 0.4,
             ...(expectJson ? { responseMimeType: 'application/json' } : {})
         }
     };
 
-    const response = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-    });
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
 
-    if (!response.ok) {
-        return null;
-    }
+    try {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+            signal: controller.signal
+        });
 
-    const data = await response.json();
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) return null;
-
-    if (expectJson) {
-        try {
-            return JSON.parse(text);
-        } catch {
-            return null;
+        if (!response.ok) {
+            const errText = await response.text().catch(() => '');
+            const isAuthError = response.status === 400 || response.status === 401 || response.status === 403;
+            return {
+                ok: false,
+                data: null,
+                status: response.status,
+                reason: isAuthError && /api.?key|invalid|permission/i.test(errText) ? 'invalid_api_key' : 'http_error',
+                error: isAuthError && /api.?key|invalid|permission/i.test(errText)
+                    ? 'Gemini API key is invalid or unauthorized.'
+                    : `Gemini API returned HTTP ${response.status}.`
+            };
         }
-    }
 
-    return text.trim();
+        const data = await response.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) {
+            return { ok: false, data: null, reason: 'empty_response', error: 'Gemini returned an empty response.' };
+        }
+
+        if (expectJson) {
+            try {
+                return { ok: true, data: JSON.parse(text), reason: null, error: null };
+            } catch {
+                return { ok: false, data: null, reason: 'invalid_json', error: 'Gemini returned invalid JSON.' };
+            }
+        }
+
+        return { ok: true, data: text.trim(), reason: null, error: null };
+    } catch (err) {
+        if (err.name === 'AbortError') {
+            return { ok: false, data: null, reason: 'timeout', error: 'Gemini API request timed out.' };
+        }
+        return { ok: false, data: null, reason: 'network_error', error: err.message || 'Failed to reach Gemini API.' };
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function callGemini(prompt, expectJson = false) {
+    const result = await callGeminiDetailed(prompt, expectJson);
+    return result.ok ? result.data : null;
 }
 
 function formatPriceINR(price) {
@@ -65,23 +103,23 @@ function extractFiltersFromNaturalLanguage(rawQuery = '') {
     const lower = query.toLowerCase();
     const filters = {};
 
-    // Purpose
-    if (/\b(rent|rental|lease|tenant|pg|hostel)\b/.test(lower)) {
+    // Purpose (English + Hinglish)
+    if (/\b(rent|rental|lease|tenant|pg|hostel|kiraya|kiraye)\b/.test(lower)) {
         filters.listingType = 'Rent';
-    } else if (/\b(buy|purchase|sale|sell|invest)\b/.test(lower)) {
+    } else if (/\b(buy|purchase|sale|sell|invest|kharidna|khareedna)\b/.test(lower)) {
         filters.listingType = 'Buy';
     }
 
-    // Property Type
-    if (/\b(pg|hostel|co-?living|paying guest)\b/.test(lower)) {
+    // Property Type (English + Hinglish, singular & plural)
+    if (/\b(pg|hostels?|co-?living|paying guest)\b/.test(lower)) {
         filters.propertyType = 'PG';
-    } else if (/\b(office|shop|showroom|commercial|retail|co-?working)\b/.test(lower)) {
+    } else if (/\b(offices?|shops?|showrooms?|commercial|retail|co-?working|warehouses?|dukaan|dukan)\b/.test(lower)) {
         filters.propertyType = 'Commercial';
-    } else if (/\b(plot|land|na plot|acre)\b/.test(lower)) {
+    } else if (/\b(plots?|land|na plot|acres?|zameen|jamin)\b/.test(lower)) {
         filters.propertyType = 'Land';
-    } else if (/\b(villa|house|bungalow|duplex|independent)\b/.test(lower)) {
+    } else if (/\b(villas?|houses?|bungalows?|duplex(?:es)?|independent|makaan|ghar)\b/.test(lower)) {
         filters.propertyType = 'House';
-    } else if (/\b(flat|apartment|bhk|penthouse|studio)\b/.test(lower)) {
+    } else if (/\b(flats?|apartments?|bhk|penthouses?|studios?)\b/.test(lower)) {
         filters.propertyType = 'Flat';
     }
 
@@ -121,7 +159,7 @@ function extractFiltersFromNaturalLanguage(rawQuery = '') {
     let cleaned = lower
         .replace(/(?:under|below|max|upto|up to|within|less than|above|over|min|minimum|more than|from)\s*(?:₹|rs\.?|inr)?\s*\d+(?:\.\d+)?\s*(?:cr|crore|crores|lakh|lakhs|lac|lacs|l|k)?/g, ' ')
         .replace(/\d+\s*(?:bhk|bed|beds|bedroom|bedrooms|bath|baths|bathroom|bathrooms|sq\.?\s*ft|sqft|square feet)/g, ' ')
-        .replace(/\b(i|want|need|looking|for|a|an|the|in|near|at|around|with|to|and|or|buy|rent|sale|purchase|flat|apartment|house|villa|duplex|plot|land|office|shop|showroom|commercial|pg|rooms|room|furnished|semi|fully|budget|luxury|modern|spacious|property|properties|space)\b/g, ' ')
+        .replace(/\b(i|want|need|looking|for|a|an|the|in|near|at|around|with|to|and|or|buy|rent|rental|sale|purchase|flats?|apartments?|houses?|villas?|duplex(?:es)?|plots?|land|offices?|shops?|showrooms?|commercial|pg|rooms?|furnished|semi|fully|budget|luxury|modern|spacious|property|properties|space|find|show|suggest|affordable|mujhe|mein|me|chahiye|dikhao|batao|hai|ke|liye|wala|wali|sasta|accha|achha|paas|kahan|kiraya|kiraye|kharidna|khareedna)\b/g, ' ')
         .replace(/[^\w\s-]/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
@@ -443,59 +481,220 @@ const compareProperties = async (req, res) => {
     }
 };
 
+// Helper: Parse plot dimensions like "30 x 40 feet" or "50*30 ft"
+function parsePlotCalculation(text = '') {
+    const match = text.toLowerCase().match(/(\d+(?:\.\d+)?)\s*(?:x|×|\*|by)\s*(\d+(?:\.\d+)?)\s*(ft|feet|foot|m|meter|meters|yd|yard|yards|gaj)?\b/);
+    if (!match) return null;
+    const length = parseFloat(match[1]);
+    const width = parseFloat(match[2]);
+    if (!length || !width || length <= 0 || width <= 0) return null;
+    const unit = (match[3] || 'ft').toLowerCase();
+    let sqFt = length * width;
+    if (unit.startsWith('m')) sqFt = length * width * 10.7639;
+    else if (unit.startsWith('y') || unit === 'gaj') sqFt = length * width * 9;
+    const sqYd = sqFt / 9;
+    const sqM = sqFt / 10.7639;
+    return {
+        length,
+        width,
+        unit,
+        sqFt: Math.round(sqFt * 100) / 100,
+        sqYd: Math.round(sqYd * 100) / 100,
+        sqM: Math.round(sqM * 100) / 100
+    };
+}
+
+// Helper: Detect user intent so general questions do not trigger unnecessary DB searches
+function detectIntent(message = '', plotCalc = null) {
+    const lower = message.trim().toLowerCase();
+    if (plotCalc) return 'PLOT_CALCULATION';
+    if (/\b(buy|buying)\s*(?:vs|versus|or)\s*(?:rent|renting)\b/.test(lower) || /\bdifference between buying and renting\b/.test(lower)) {
+        return 'BUY_RENT_GUIDANCE';
+    }
+    if (/\b(compare|versus|vs)\b/.test(lower) && /\b(property|properties|flat|flats|house|houses|villa|villas|plot|plots|listing|listings)\b/.test(lower)) {
+        return 'PROPERTY_COMPARISON';
+    }
+    if (/\b(rera|home loan|loan|stamp duty|registration|document|documents|paperwork|registry|checklist|what is|how does|explain|amenities|investment|which locality is better)\b/.test(lower)) {
+        return 'GENERAL_REAL_ESTATE_QUESTION';
+    }
+    if (/\b(find|show|search|suggest|looking for|chahiye|dikhao|batao|bhk|flat|flats|apartment|villa|house|duplex|penthouse|plot|land|office|shop|showroom|commercial|pg|hostel|rent|rental|buy|under|below|above)\b/.test(lower)) {
+        return 'PROPERTY_SEARCH';
+    }
+    return 'GENERAL_REAL_ESTATE_QUESTION';
+}
+
 // 5. AI Real Estate Chatbot
 const chatAssistant = async (req, res) => {
     try {
-        const { message } = req.body || {};
+        const { message, history = [] } = req.body || {};
 
-        if (!message || !message.trim()) {
+        if (!message || !String(message).trim()) {
             return res.status(400).json({
                 success: false,
                 message: 'Message is required'
             });
         }
 
-        const parsedFilters = extractFiltersFromNaturalLanguage(message);
-        const matchingProperties = await Property.find(buildPropertyFilter(parsedFilters))
-            .select('title propertyType listingType price city location area bedrooms bathrooms')
-            .sort({ createdAt: -1 })
-            .limit(4)
-            .lean();
+        const userMessage = String(message).trim();
+        const lower = userMessage.toLowerCase();
+        const plotCalc = parsePlotCalculation(userMessage);
+        const intent = detectIntent(userMessage, plotCalc);
+        const parsedFilters = (intent === 'PROPERTY_SEARCH' || intent === 'PROPERTY_COMPARISON')
+            ? extractFiltersFromNaturalLanguage(userMessage)
+            : {};
 
-        const contextList = matchingProperties.map((p) => ({
-            id: p._id.toString(),
-            title: p.title,
-            type: p.propertyType,
-            purpose: p.listingType,
-            price: formatPriceINR(p.price),
-            location: `${p.location}, ${p.city}`,
-            area: `${p.area} sq. ft.`,
-            bedrooms: p.bedrooms
-        }));
+        // Fetch only approved, public-safe property fields from MongoDB (never expose owner email/phone)
+        let contextList = [];
+        let dbAvailable = true;
+        let isSimilarMatch = false;
 
-        const prompt = `You are EstateIQ Assistant, a helpful real estate assistant. Answer the user's question clearly and concisely (max 120 words). When mentioning listings, cite ONLY the verified database listings below (do not invent any listings or prices).\n\nVerified Matching Listings:\n${JSON.stringify(contextList, null, 2)}\n\nUser Question: "${message.trim()}"`;
+        if (intent === 'PROPERTY_SEARCH' || intent === 'PROPERTY_COMPARISON') {
+            try {
+                const publicSelect = 'title propertyType category subType listingType price city location area bedrooms bathrooms furnishing amenities images';
+                let matchingProperties = await Property.find(buildPropertyFilter(parsedFilters))
+                    .select(publicSelect)
+                    .sort({ createdAt: -1 })
+                    .limit(5)
+                    .lean();
 
-        const geminiReply = await callGemini(prompt, false);
+                if (matchingProperties.length === 0 && parsedFilters.q) {
+                    const relaxed = { ...parsedFilters };
+                    delete relaxed.q;
+                    const similar = await Property.find(buildPropertyFilter(relaxed))
+                        .select(publicSelect)
+                        .sort({ createdAt: -1 })
+                        .limit(4)
+                        .lean();
+                    if (similar.length > 0) {
+                        matchingProperties = similar;
+                        isSimilarMatch = true;
+                    }
+                }
 
-        let reply = geminiReply;
-        if (!reply) {
-            if (contextList.length > 0) {
-                const lines = contextList.map(
-                    (p) => `• ${p.title} (${p.purpose} • ${p.price} • ${p.area} • ${p.location})`
-                );
-                reply = `Here are matching verified properties on EstateIQ:\n${lines.join('\n')}\n\nYou can open any listing to view full details, check Google Maps location, or send an enquiry directly to the owner.`;
-            } else {
-                reply = `I can help you search Buy/Rent properties, compare listings, or calculate plot area. Try asking something like "3 BHK flat in Vijay Nagar under 75 Lakh" or visit the Explore page to filter verified listings.`;
+                contextList = matchingProperties.map((p) => ({
+                    id: p._id.toString(),
+                    title: p.title,
+                    type: p.subType || p.propertyType,
+                    category: p.category || '',
+                    purpose: p.listingType,
+                    price: formatPriceINR(p.price),
+                    location: `${p.location}, ${p.city}`,
+                    area: `${p.area} sq. ft.`,
+                    bedrooms: p.bedrooms,
+                    bathrooms: p.bathrooms,
+                    furnishing: p.furnishing,
+                    amenities: Array.isArray(p.amenities) ? p.amenities.slice(0, 5) : [],
+                    image: Array.isArray(p.images) && p.images.length > 0 ? p.images[0] : ''
+                }));
+            } catch (dbErr) {
+                dbAvailable = false;
+                console.error('[EstateIQ AI] MongoDB search failed:', dbErr.message);
             }
+        }
+
+        const systemInstruction = [
+            'You are EstateIQ AI Assistant, a knowledgeable, concise Indian real estate assistant.',
+            'Understand English, Hindi, and Hinglish queries seamlessly.',
+            'ALWAYS answer the user\'s exact question directly first (e.g., if they ask "What is RERA?", define RERA; do NOT force property-buying advice or document checklists unless asked).',
+            'Answer in clean, readable paragraphs and bullet points (max 150 words unless comparing properties).',
+            'Support: property search, Buy/Rent guidance, comparisons, plot area calculations, RERA, carpet area, home loans, registration/document checklists, amenities advice, and contextual follow-ups without letting old messages change the meaning of a new question.',
+            'CRITICAL: Do NOT assume 3 BHK or Flat unless the user asked for it.',
+            'CRITICAL: When mentioning specific listings, cite ONLY the verified approved MongoDB listings provided in the context. Never invent listings, prices, or private owner contact details.',
+            'If isSimilarMatch is true, clearly state that no exact match was found and these are similar available properties.'
+        ].join(' ');
+
+        const safeHistory = Array.isArray(history)
+            ? history
+                .filter((m) => m && typeof m.text === 'string' && m.text.trim())
+                .slice(-8)
+                .map((m) => ({
+                    role: m.sender === 'user' ? 'user' : 'model',
+                    parts: [{ text: m.text.trim() }]
+                }))
+            : [];
+
+        const contextBlock = [
+            `Detected Intent: ${intent}`,
+            (intent === 'PROPERTY_SEARCH' || intent === 'PROPERTY_COMPARISON')
+                ? `Parsed Filters: ${JSON.stringify(parsedFilters)}\nVerified Approved MongoDB Listings (${dbAvailable ? contextList.length : 'DB unavailable'}${isSimilarMatch ? ', similar matches' : ''}):\n${JSON.stringify(contextList, null, 2)}`
+                : '',
+            plotCalc ? `Calculated Plot Area: ${plotCalc.length} x ${plotCalc.width} ${plotCalc.unit} = ${plotCalc.sqFt} sq. ft. (${plotCalc.sqYd} sq. yd. / ${plotCalc.sqM} sq. m.)` : '',
+            `User Question: ${userMessage}`
+        ].filter(Boolean).join('\n\n');
+
+        const geminiResult = await callGeminiDetailed(
+            [...safeHistory, { role: 'user', parts: [{ text: contextBlock }] }],
+            false,
+            15000,
+            systemInstruction
+        );
+
+        if (geminiResult.ok) {
+            return res.status(200).json({
+                success: true,
+                intent,
+                aiMode: 'gemini',
+                dbAvailable,
+                isSimilarMatch,
+                reply: geminiResult.data,
+                suggestedProperties: contextList
+            });
+        }
+
+        // Safe backend error logging without exposing API key
+        console.warn(`[EstateIQ AI] Gemini fallback triggered: model=${GEMINI_MODEL} reason=${geminiResult.reason} status=${geminiResult.status || 'n/a'} error="${geminiResult.error}"`);
+
+        // Grounded non-LLM fallback with explicit aiWarning so missing/failed AI is never hidden
+        let reply = '';
+        if (plotCalc) {
+            reply = `Plot Area Calculation for **${plotCalc.length} × ${plotCalc.width} ${plotCalc.unit}**:\n• **${plotCalc.sqFt.toLocaleString('en-IN')} sq. ft.**\n• **${plotCalc.sqYd.toLocaleString('en-IN')} sq. yd. (gaj)**\n• **${plotCalc.sqM.toLocaleString('en-IN')} sq. m.**`;
+        } else if (intent === 'BUY_RENT_GUIDANCE') {
+            reply = 'Buying vs Renting in brief:\n• **Buying** — *Pros:* builds long-term equity, stability, full freedom to renovate. *Cons:* high down payment/EMI, lower mobility, maintenance costs.\n• **Renting** — *Pros:* low upfront cost, easy to relocate, minimal repair burden. *Cons:* no ownership equity, rent can increase annually.\n\nChoose buying if you plan to stay 5+ years; renting if flexibility matters more.';
+        } else if (/\brera\b/.test(lower)) {
+            reply = '**RERA (Real Estate (Regulation and Development) Act, 2016)** is an Indian law created to protect homebuyers and bring transparency to real estate.\n• **Purpose:** Regulates builders, agents, and real estate projects through state RERA authorities.\n• **Buyer Protection:** Builders must register projects, disclose approved plans and timelines, keep 70% of buyer funds in an escrow account, and compensate buyers for delays.';
+        } else if (/\bcarpet area\b/.test(lower)) {
+            reply = '**Carpet area** is the actual usable floor space inside the walls of a flat where you can literally lay a carpet.\n• **Includes:** Bedrooms, living room, kitchen, bathrooms, and internal walls.\n• **Excludes:** Outer walls, balconies, lift, staircase, and lobby.\n• **Example:** If a flat has a 1,200 sq. ft. super built-up area, the carpet area is typically around 850–900 sq. ft.';
+        } else if (/\bhome loan\b/.test(lower)) {
+            reply = 'A **home loan** is money borrowed from a bank or housing finance company to buy or build a property.\n• **How it works:** You pay a down payment (usually 15–20% of property value), and the lender finances the rest.\n• **Repayment:** You repay the loan in monthly EMIs (principal + interest) over 10–30 years. The property stays as collateral until full repayment.';
+        } else if (/^(hi|hello|hey|namaste|good (morning|afternoon|evening))\b/.test(lower)) {
+            reply = 'Hello! I am the EstateIQ Assistant. I can help you with:\n• Searching verified Buy/Rent properties (English, Hindi, or Hinglish)\n• Calculating plot areas (e.g., "30 × 40 feet plot")\n• RERA, carpet area, home loans, documents, and Buy vs Rent guidance\n• Comparing shortlisted listings\n\nWhat are you looking for today?';
+        } else if (/\b(document|documents|check before buying|paperwork|registry|checklist)\b/.test(lower)) {
+            reply = 'Before buying a flat or plot, verify these key documents:\n• **Title Deed & Encumbrance Certificate (EC)** — confirms clear ownership and no pending loans.\n• **RERA Registration** — verify project approval and completion timeline.\n• **Building Plan & Occupancy Certificate (OC)** — ensures legal construction.\n• **Sale Agreement & Tax Receipts** — review payment schedule, carpet area, and paid property taxes.';
+        } else if (/\b(amenity|amenities|facilities)\b/.test(lower)) {
+            reply = 'Key amenities to prioritize depending on your needs:\n• **Essentials:** 24×7 security, CCTV, power backup, lift, and water supply.\n• **Family & Lifestyle:** Covered parking, park/garden, clubhouse, gym, and children’s play area.\n• **Work & Convenience:** High-speed Wi-Fi readiness, visitor parking, and proximity to schools/hospitals.';
+        } else if (contextList.length > 0 && intent === 'PROPERTY_COMPARISON' && contextList.length >= 2) {
+            const [a, b] = contextList;
+            reply = `Comparison of 2 matching verified properties:\n• **${a.title}** — ${a.purpose} • ${a.price} • ${a.area} • ${a.location}\n• **${b.title}** — ${b.purpose} • ${b.price} • ${b.area} • ${b.location}\n\nOpen either listing to inspect full amenities and map location.`;
+        } else if (contextList.length > 0) {
+            const header = isSimilarMatch
+                ? 'No exact match was found for your query, so here are similar verified available properties:'
+                : 'Here are matching verified properties on EstateIQ:';
+            const lines = contextList.map(
+                (p) => `• ${p.title} (${p.type} • ${p.purpose} • ${p.price} • ${p.area} • ${p.location})`
+            );
+            reply = `${header}\n${lines.join('\n')}\n\nYou can ask to filter by budget, bedrooms, or open any listing for full details.`;
+        } else if (!dbAvailable) {
+            reply = 'Live MongoDB database is currently unreachable, so I cannot search verified listings right now. I can still calculate plot areas (e.g., "30 × 40 feet") or answer document and amenities questions.';
+        } else {
+            const filterSummary = Object.entries(parsedFilters)
+                .map(([k, v]) => `${k}: ${v}`)
+                .join(', ');
+            reply = `No verified approved properties matched your query${filterSummary ? ` (${filterSummary})` : ''}. Try broadening your budget, changing the locality, or exploring listings on the Properties page.`;
         }
 
         return res.status(200).json({
             success: true,
-            aiMode: geminiReply ? 'gemini' : 'grounded-assistant',
+            intent,
+            aiMode: 'grounded-assistant',
+            aiWarning: geminiResult.error,
+            aiErrorReason: geminiResult.reason,
+            dbAvailable,
+            isSimilarMatch,
             reply,
             suggestedProperties: contextList
         });
     } catch (error) {
+        console.error('[EstateIQ AI] chatAssistant error:', error.message);
         return res.status(500).json({
             success: false,
             message: error.message

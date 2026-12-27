@@ -18,6 +18,7 @@ function buildPropertyFilter(queryParams = {}) {
         listingType,
         propertyType,
         category,
+        subType,
         minPrice,
         maxPrice,
         bedrooms,
@@ -35,7 +36,8 @@ function buildPropertyFilter(queryParams = {}) {
             { city: regex },
             { location: regex },
             { description: regex },
-            { propertyType: regex }
+            { propertyType: regex },
+            { subType: regex }
         ];
     }
 
@@ -69,6 +71,10 @@ function buildPropertyFilter(queryParams = {}) {
         } else {
             filter.propertyType = categoryFilterVal;
         }
+    }
+
+    if (subType && subType.trim() && subType.trim().toLowerCase() !== 'all') {
+        filter.subType = new RegExp(escapeRegex(subType.trim()), 'i');
     }
 
     if (availabilityStatus && ['Available', 'Sold', 'Rented'].includes(availabilityStatus)) {

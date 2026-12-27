@@ -32,6 +32,15 @@ const TYPE_OPTIONS = [
   { value: 'PG', label: 'PG / Rooms' },
 ];
 
+const SUBTYPE_OPTIONS_BY_TYPE = {
+  Residential: ['Flat', 'Apartment', 'Studio Apartment', 'Penthouse', 'Villa', 'Duplex'],
+  Flat: ['Flat', 'Apartment', 'Studio Apartment', 'Penthouse'],
+  House: ['Villa', 'Duplex', 'Luxury Villa'],
+  Land: ['Residential Plot', 'Commercial Land'],
+  Commercial: ['IT Office Space', 'Retail Shop', 'Showroom', 'Co-working Space', 'Commercial Suite', 'Warehouse'],
+  PG: ['PG', 'Shared PG', 'Hostel Room', 'Single Room'],
+};
+
 export default function PropertiesPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -43,11 +52,13 @@ export default function PropertiesPage() {
     location: searchParams.get('location') || '',
     listingType: searchParams.get('listingType') || 'All',
     propertyType: searchParams.get('propertyType') || 'All',
+    subType: searchParams.get('subType') || 'All',
     minPrice: '',
     maxPrice: '',
     bedrooms: '',
     bathrooms: '',
     minArea: '',
+    maxArea: '',
     sort: 'latest',
   });
 
@@ -92,11 +103,13 @@ export default function PropertiesPage() {
       if (filters.location.trim()) params.set('location', filters.location.trim());
       if (filters.listingType !== 'All') params.set('listingType', filters.listingType);
       if (filters.propertyType !== 'All') params.set('propertyType', filters.propertyType);
+      if (filters.subType && filters.subType !== 'All') params.set('subType', filters.subType);
       if (filters.minPrice) params.set('minPrice', filters.minPrice);
       if (filters.maxPrice) params.set('maxPrice', filters.maxPrice);
       if (filters.bedrooms) params.set('bedrooms', filters.bedrooms);
       if (filters.bathrooms) params.set('bathrooms', filters.bathrooms);
-      if (filters.minArea) params.set('minArea', filters.minArea);
+      if (filters.minArea !== '' && Number(filters.minArea) >= 0) params.set('minArea', filters.minArea);
+      if (filters.maxArea !== '' && Number(filters.maxArea) >= 0) params.set('maxArea', filters.maxArea);
       if (filters.sort) params.set('sort', filters.sort);
       params.set('page', String(page));
       params.set('limit', '9');
@@ -167,6 +180,15 @@ export default function PropertiesPage() {
           if (p.category !== 'rental') return false;
         }
       }
+      if (activeFilters.subType && activeFilters.subType !== 'All') {
+        const stFilter = activeFilters.subType.toLowerCase();
+        const propSt = (p.subType || '').toLowerCase();
+        if (stFilter === 'pg') {
+          if (!propSt.includes('pg')) return false;
+        } else if (!propSt.includes(stFilter)) {
+          return false;
+        }
+      }
       if (qLower) {
         const hay = `${p.title} ${p.locality} ${p.city} ${p.subType} ${p.description}`.toLowerCase();
         if (!hay.includes(qLower)) return false;
@@ -177,7 +199,8 @@ export default function PropertiesPage() {
       if (activeFilters.maxPrice && p.price > Number(activeFilters.maxPrice)) return false;
       if (activeFilters.bedrooms && Number(p.bedrooms || 0) < Number(activeFilters.bedrooms)) return false;
       if (activeFilters.bathrooms && Number(p.bathrooms || 0) < Number(activeFilters.bathrooms)) return false;
-      if (activeFilters.minArea && p.area < Number(activeFilters.minArea)) return false;
+      if (activeFilters.minArea !== '' && Number(activeFilters.minArea) >= 0 && p.area < Number(activeFilters.minArea)) return false;
+      if (activeFilters.maxArea !== '' && Number(activeFilters.maxArea) > 0 && p.area > Number(activeFilters.maxArea)) return false;
       return true;
     });
 
@@ -214,11 +237,13 @@ export default function PropertiesPage() {
       location: '',
       listingType: 'All',
       propertyType: 'All',
+      subType: 'All',
       minPrice: '',
       maxPrice: '',
       bedrooms: '',
       bathrooms: '',
       minArea: '',
+      maxArea: '',
       sort: 'latest',
     });
     setAiParsedBadge(null);
@@ -226,9 +251,15 @@ export default function PropertiesPage() {
   };
 
   const updateFilter = (key, value) => {
-    setFilters((prev) => ({ ...prev, [key]: value }));
+    setFilters((prev) => ({
+      ...prev,
+      [key]: value,
+      ...(key === 'propertyType' ? { subType: 'All' } : {}),
+    }));
     setPage(1);
   };
+
+  const availableSubTypes = SUBTYPE_OPTIONS_BY_TYPE[filters.propertyType] || [];
 
   const FilterSidebarContent = (
     <div className="space-y-5">
@@ -284,6 +315,26 @@ export default function PropertiesPage() {
           {TYPE_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
               {opt.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Property Subtype (Dynamic) */}
+      <div>
+        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-600">
+          Property Subtype
+        </label>
+        <select
+          value={filters.subType}
+          onChange={(e) => updateFilter('subType', e.target.value)}
+          disabled={availableSubTypes.length === 0}
+          className="eiq-input disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <option value="All">All Subtypes</option>
+          {availableSubTypes.map((st) => (
+            <option key={st} value={st}>
+              {st}
             </option>
           ))}
         </select>
@@ -369,18 +420,29 @@ export default function PropertiesPage() {
         </div>
       </div>
 
-      {/* Min Area */}
+      {/* Area Range */}
       <div>
         <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-ink-600">
-          Minimum Area (sq. ft.)
+          Area Range (sq. ft.)
         </label>
-        <input
-          type="number"
-          placeholder="e.g. 1200"
-          value={filters.minArea}
-          onChange={(e) => updateFilter('minArea', e.target.value)}
-          className="eiq-input"
-        />
+        <div className="grid grid-cols-2 gap-2">
+          <input
+            type="number"
+            min="0"
+            placeholder="Min sq. ft."
+            value={filters.minArea}
+            onChange={(e) => updateFilter('minArea', e.target.value)}
+            className="eiq-input"
+          />
+          <input
+            type="number"
+            min="0"
+            placeholder="Max sq. ft."
+            value={filters.maxArea}
+            onChange={(e) => updateFilter('maxArea', e.target.value)}
+            className="eiq-input"
+          />
+        </div>
       </div>
     </div>
   );

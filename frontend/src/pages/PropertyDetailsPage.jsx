@@ -17,6 +17,8 @@ import {
   Sparkles,
   GitCompareArrows,
   Car,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { DEMO_PROPERTIES } from '../data/demoProperties';
 import EnquiryForm from '../components/property/EnquiryForm';
@@ -34,6 +36,8 @@ export default function PropertyDetailsPage() {
 
   const [property, setProperty] = useState(null);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [galleryImgError, setGalleryImgError] = useState(false);
+  const [liveSimilar, setLiveSimilar] = useState([]);
   const [loading, setLoading] = useState(true);
   const [compareOpen, setCompareOpen] = useState(false);
 
@@ -41,20 +45,38 @@ export default function PropertyDetailsPage() {
     let mounted = true;
     const isMongoId = /^[a-f\d]{24}$/i.test(String(id));
     setActiveImageIdx(0);
+    setGalleryImgError(false);
 
     (async () => {
       try {
         setLoading(true);
         if (isMongoId) {
           const res = await apiRequest(`/properties/${id}`);
-          if (mounted) setProperty(normalizeProperty(res.property));
+          const normalized = normalizeProperty(res.property);
+          if (mounted) setProperty(normalized);
+          try {
+            const simRes = await apiRequest(`/properties?listingType=${encodeURIComponent(normalized.purpose)}&limit=4`);
+            const simList = (simRes.properties || [])
+              .map(normalizeProperty)
+              .filter((p) => p.id !== normalized.id)
+              .slice(0, 3);
+            if (mounted) setLiveSimilar(simList);
+          } catch {
+            if (mounted) setLiveSimilar([]);
+          }
         } else {
           const demo = DEMO_PROPERTIES.find((item) => item.id === id);
-          if (mounted) setProperty(normalizeProperty(demo));
+          if (mounted) {
+            setProperty(normalizeProperty(demo));
+            setLiveSimilar([]);
+          }
         }
       } catch {
         const demo = DEMO_PROPERTIES.find((item) => item.id === id);
-        if (mounted) setProperty(normalizeProperty(demo));
+        if (mounted) {
+          setProperty(normalizeProperty(demo));
+          setLiveSimilar([]);
+        }
       } finally {
         if (mounted) setLoading(false);
       }
@@ -67,6 +89,7 @@ export default function PropertyDetailsPage() {
 
   const similarProperties = useMemo(() => {
     if (!property) return [];
+    if (liveSimilar.length > 0) return liveSimilar;
     return DEMO_PROPERTIES.map(normalizeProperty)
       .filter(
         (p) =>
@@ -74,7 +97,7 @@ export default function PropertyDetailsPage() {
           (p.category === property.category || p.purpose === property.purpose)
       )
       .slice(0, 3);
-  }, [property]);
+  }, [property, liveSimilar]);
 
   if (loading) {
     return (
@@ -160,11 +183,50 @@ export default function PropertyDetailsPage() {
             {/* Gallery Card */}
             <div className="eiq-card overflow-hidden">
               <div className="relative bg-navy-950">
-                <img
-                  src={property.images[activeImageIdx] || property.image}
-                  alt={property.title}
-                  className="h-[300px] w-full object-cover sm:h-[460px]"
-                />
+                {!galleryImgError && (property.images[activeImageIdx] || property.image) ? (
+                  <img
+                    src={property.images[activeImageIdx] || property.image}
+                    alt={property.title}
+                    onError={() => setGalleryImgError(true)}
+                    className="h-[300px] w-full object-cover sm:h-[460px]"
+                  />
+                ) : (
+                  <div className="flex h-[300px] w-full flex-col items-center justify-center bg-gradient-to-br from-navy-950 to-navy-900 p-6 text-center sm:h-[460px]">
+                    <Building2 className="h-12 w-12 text-gold-400/80" />
+                    <p className="mt-3 text-sm font-semibold text-white">Image Unavailable</p>
+                    <p className="mt-1 text-xs text-slate-300">{property.subType} • {property.locality}</p>
+                  </div>
+                )}
+
+                {property.images.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGalleryImgError(false);
+                        setActiveImageIdx((prev) => (prev - 1 + property.images.length) % property.images.length);
+                      }}
+                      aria-label="Previous image"
+                      className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-navy-950 shadow-md backdrop-blur-sm transition hover:bg-white"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGalleryImgError(false);
+                        setActiveImageIdx((prev) => (prev + 1) % property.images.length);
+                      }}
+                      aria-label="Next image"
+                      className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-navy-950 shadow-md backdrop-blur-sm transition hover:bg-white"
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                    <span className="absolute bottom-3 right-3 rounded-lg bg-navy-950/75 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur-sm">
+                      {activeImageIdx + 1} / {property.images.length}
+                    </span>
+                  </>
+                )}
 
                 <div className="absolute left-4 top-4 flex flex-wrap gap-2">
                   <Badge variant={property.purpose === 'Buy' ? 'navy' : 'gold'}>
@@ -187,7 +249,10 @@ export default function PropertyDetailsPage() {
                     <button
                       key={`${imgUrl}-${idx}`}
                       type="button"
-                      onClick={() => setActiveImageIdx(idx)}
+                      onClick={() => {
+                        setGalleryImgError(false);
+                        setActiveImageIdx(idx);
+                      }}
                       className={`shrink-0 overflow-hidden rounded-xl border-2 transition ${
                         activeImageIdx === idx
                           ? 'border-gold-500 shadow-sm'

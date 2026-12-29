@@ -123,6 +123,7 @@ export default function PropertiesPage() {
     } catch {
       setLiveProperties([]);
       setUsingDemoFallback(true);
+      setErrorMsg('Live server is currently unreachable. Showing sample portfolio listings.');
     } finally {
       setLoading(false);
     }
@@ -260,6 +261,23 @@ export default function PropertiesPage() {
   };
 
   const availableSubTypes = SUBTYPE_OPTIONS_BY_TYPE[filters.propertyType] || [];
+
+  const activeFilterCount = useMemo(() => {
+    let count = 0;
+    if (filters.q.trim()) count += 1;
+    if (filters.city.trim()) count += 1;
+    if (filters.location.trim()) count += 1;
+    if (filters.listingType !== 'All') count += 1;
+    if (filters.propertyType !== 'All') count += 1;
+    if (filters.subType && filters.subType !== 'All') count += 1;
+    if (filters.minPrice) count += 1;
+    if (filters.maxPrice) count += 1;
+    if (filters.bedrooms) count += 1;
+    if (filters.bathrooms) count += 1;
+    if (filters.minArea) count += 1;
+    if (filters.maxArea) count += 1;
+    return count;
+  }, [filters]);
 
   const FilterSidebarContent = (
     <div className="space-y-5">
@@ -519,6 +537,11 @@ export default function PropertiesPage() {
               >
                 <SlidersHorizontal className="h-4 w-4 text-gold-600" />
                 Filters
+                {activeFilterCount > 0 && (
+                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-navy-950 px-1.5 text-[10px] font-bold text-gold-200">
+                    {activeFilterCount}
+                  </span>
+                )}
               </button>
             </div>
           </div>
@@ -551,6 +574,16 @@ export default function PropertiesPage() {
                 <span className="text-xs font-bold text-ink-600">
                   Showing <span className="text-navy-950">{displayedProperties.length}</span> properties
                 </span>
+                {activeFilterCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={resetAllFilters}
+                    className="inline-flex items-center gap-1 rounded-full border border-surface-200 bg-surface-50 px-2.5 py-1 text-[11px] font-semibold text-ink-700 transition hover:border-gold-400 hover:bg-gold-50 hover:text-navy-950"
+                  >
+                    <X className="h-3 w-3" />
+                    Clear ({activeFilterCount})
+                  </button>
+                )}
                 {aiParsedBadge && Object.keys(aiParsedBadge).length > 0 && (
                   <Badge variant="brand">
                     <Sparkles className="h-3 w-3" />
@@ -562,7 +595,7 @@ export default function PropertiesPage() {
               <div className="flex items-center gap-2.5">
                 <select
                   value={filters.sort}
-                  onChange={(e) => setFilters({ ...filters, sort: e.target.value })}
+                  onChange={(e) => updateFilter('sort', e.target.value)}
                   className="rounded-xl border border-surface-200 bg-surface-50 px-3 py-1.5 text-xs font-semibold text-ink-800 outline-none focus:border-navy-900"
                 >
                   <option value="latest">Sort: Latest</option>

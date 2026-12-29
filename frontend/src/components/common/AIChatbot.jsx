@@ -1,9 +1,7 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MessageCircle, X, Send, Sparkles, ArrowUpRight } from 'lucide-react';
 import { apiRequest } from '../../services/api';
-import { DEMO_PROPERTIES } from '../../data/demoProperties';
-import { normalizeProperty } from '../../utils/propertyMapper';
 
 const QUICK_QUESTIONS = [
   '3 BHK flat in Vijay Nagar under 75 Lakh',
@@ -11,79 +9,11 @@ const QUICK_QUESTIONS = [
   'Commercial office space in Indore',
 ];
 
-function searchDemoPropertiesLocally(query) {
-  const lower = query.toLowerCase();
-  const normalized = DEMO_PROPERTIES.map(normalizeProperty);
-
-  const wantsRent = /\b(rent|rental|lease|pg|hostel)\b/.test(lower);
-  const wantsBuy = /\b(buy|purchase|sale)\b/.test(lower);
-  const bhkMatch = lower.match(/(\d+)\s*(?:bhk|bed|beds|bedroom)/);
-  const bedrooms = bhkMatch ? Number(bhkMatch[1]) : null;
-
-  const maxMatch = lower.match(
-    /(?:under|below|max|within)\s*(?:₹|rs\.?)?\s*(\d+(?:\.\d+)?)\s*(cr|crore|lakh|lac|l|k)?/
-  );
-  let maxPrice = null;
-  if (maxMatch) {
-    const val = parseFloat(maxMatch[1]);
-    const unit = (maxMatch[2] || '').toLowerCase();
-    if (unit.startsWith('cr')) maxPrice = val * 10000000;
-    else if (unit.startsWith('l')) maxPrice = val * 100000;
-    else if (unit === 'k') maxPrice = val * 1000;
-    else maxPrice = val;
-  }
-
-  const localityHints = [
-    'vijay nagar',
-    'palasia',
-    'nipania',
-    'bhawarkua',
-    'super corridor',
-    'ab road',
-    'scheme no. 140',
-    'bicholi',
-  ];
-  const matchedLocality = localityHints.find((loc) => lower.includes(loc));
-
-  const matches = normalized.filter((p) => {
-    if (wantsRent && p.listingType !== 'Rent') return false;
-    if (wantsBuy && p.listingType !== 'Buy') return false;
-    if (bedrooms && (p.bedrooms || 0) < bedrooms) return false;
-    if (maxPrice && p.price > maxPrice) return false;
-    if (matchedLocality && !`${p.locality} ${p.title}`.toLowerCase().includes(matchedLocality))
-      return false;
-    if (/\b(commercial|office|shop)\b/.test(lower) && p.category !== 'commercial') return false;
-    if (/\b(plot|land)\b/.test(lower) && p.category !== 'land') return false;
-    if (/\b(pg|hostel)\b/.test(lower) && p.category !== 'rental') return false;
-    return true;
-  });
-
-  const top = matches.slice(0, 4).map((p) => ({
-    id: p.id,
-    title: p.title,
-    price: p.priceFormatted,
-    purpose: p.listingType,
-    location: `${p.locality}, ${p.city}`,
-  }));
-
-  if (top.length > 0) {
-    const lines = top.map((p) => `• ${p.title} (${p.purpose} • ${p.price} • ${p.location})`);
-    return {
-      text: `Live backend server (port 5000) is currently offline, so here are matching sample listings:\n${lines.join('\n')}\n\nStart the backend with "cd backend && npm run dev" for live MongoDB & Gemini AI responses.`,
-      properties: top,
-    };
-  }
-
-  return {
-    text: 'Live backend server (http://localhost:5000) is not reachable right now. Start it with "cd backend && npm run dev", or browse & filter listings directly on the Properties page!',
-    properties: [],
-  };
-}
-
 export default function AIChatbot() {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const inFlightRef = useRef(false);
   const [messages, setMessages] = useState([
     {
       sender: 'bot',
@@ -93,9 +23,10 @@ export default function AIChatbot() {
   ]);
 
   const sendMessage = async (textToSend) => {
-    const query = (textToSend ?? input).trim();
-    if (!query || loading) return;
+    const query = String(textToSend ?? input).trim();
+    if (!query || loading || inFlightRef.current) return;
 
+    inFlightRef.current = true;
     const historyPayload = messages
       .slice(-8)
       .map((m) => ({ sender: m.sender, text: m.text }));
@@ -126,13 +57,12 @@ export default function AIChatbot() {
         /network|fetch|connection/i.test(err.message || '');
 
       if (isNetworkError) {
-        const localResult = searchDemoPropertiesLocally(query);
         setMessages((prev) => [
           ...prev,
           {
             sender: 'bot',
-            text: localResult.text,
-            properties: localResult.properties,
+            text: 'Unable to connect to the EstateIQ backend server (http://localhost:5000). Please make sure the backend is running ("cd backend && npm run dev") and try again.',
+            properties: [],
           },
         ]);
       } else {
@@ -146,6 +76,7 @@ export default function AIChatbot() {
         ]);
       }
     } finally {
+      inFlightRef.current = false;
       setLoading(false);
     }
   };

@@ -2,7 +2,11 @@ const mongoose = require('mongoose');
 const Property = require('../models/Property');
 const { buildPropertyFilter } = require('./propertyController');
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+
+function getGeminiModel() {
+    return (process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL).trim();
+}
 
 async function callGeminiDetailed(promptOrContents, expectJson = false, timeoutMs = 15000, systemInstruction = null) {
     const apiKey = (process.env.GEMINI_API_KEY || '').trim();
@@ -10,7 +14,8 @@ async function callGeminiDetailed(promptOrContents, expectJson = false, timeoutM
         return { ok: false, data: null, reason: 'missing_api_key', error: 'GEMINI_API_KEY is not configured in backend/.env.' };
     }
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const activeModel = getGeminiModel();
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(activeModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const contents = Array.isArray(promptOrContents)
         ? promptOrContents
         : [{ role: 'user', parts: [{ text: String(promptOrContents) }] }];
@@ -26,54 +31,96 @@ async function callGeminiDetailed(promptOrContents, expectJson = false, timeoutM
         }
     };
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const maxAttempts = 3; // 1 initial attempt + 2 retries for transient 429/503 errors
+    let lastResult = { ok: false, data: null, reason: 'network_error', error: 'Failed to reach Gemini API.' };
 
-    try {
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body),
-            signal: controller.signal
-        });
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
 
-        if (!response.ok) {
-            const errText = await response.text().catch(() => '');
-            const isAuthError = response.status === 400 || response.status === 401 || response.status === 403;
-            return {
-                ok: false,
-                data: null,
-                status: response.status,
-                reason: isAuthError && /api.?key|invalid|permission/i.test(errText) ? 'invalid_api_key' : 'http_error',
-                error: isAuthError && /api.?key|invalid|permission/i.test(errText)
-                    ? 'Gemini API key is invalid or unauthorized.'
-                    : `Gemini API returned HTTP ${response.status}.`
-            };
-        }
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+                signal: controller.signal
+            });
 
-        const data = await response.json();
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!text) {
-            return { ok: false, data: null, reason: 'empty_response', error: 'Gemini returned an empty response.' };
-        }
+            if (!response.ok) {
+                const errText = await response.text().catch(() => '');
+                const isAuthError = response.status === 400 || response.status === 401 || response.status === 403;
+                const isNotFound = response.status === 404;
+                const isTransient = response.status === 429 || response.status === 503;
 
-        if (expectJson) {
-            try {
-                return { ok: true, data: JSON.parse(text), reason: null, error: null };
-            } catch {
-                return { ok: false, data: null, reason: 'invalid_json', error: 'Gemini returned invalid JSON.' };
+                let googleMsg = '';
+                try {
+                    const parsedErr = JSON.parse(errText);
+                    googleMsg = String(parsedErr?.error?.message || '').replace(/key=[^&\s]+/gi, 'key=[REDACTED]').slice(0, 180);
+                } catch {
+                    googleMsg = String(errText || '').replace(/key=[^&\s]+/gi, 'key=[REDACTED]').replace(/\s+/g, ' ').trim().slice(0, 180);
+                }
+
+                let reason = 'http_error';
+                let error = `Gemini API returned HTTP ${response.status}.`;
+                if (isAuthError && /api.?key|invalid|permission/i.test(errText)) {
+                    reason = 'invalid_api_key';
+                    error = 'Gemini API key is invalid or unauthorized.';
+                } else if (isNotFound) {
+                    reason = 'model_not_found';
+                    error = `Gemini model "${activeModel}" was not found or does not support generateContent (HTTP 404).${googleMsg ? ` Detail: ${googleMsg}` : ''}`;
+                } else if (response.status === 503) {
+                    reason = 'service_unavailable';
+                    error = 'Gemini API is temporarily overloaded (HTTP 503). Please try again shortly.';
+                }
+
+                lastResult = {
+                    ok: false,
+                    data: null,
+                    status: response.status,
+                    reason,
+                    error
+                };
+
+                if (isTransient && attempt < maxAttempts) {
+                    const backoffMs = 800 * attempt;
+                    await new Promise((resolve) => setTimeout(resolve, backoffMs));
+                    continue;
+                }
+                return lastResult;
             }
-        }
 
-        return { ok: true, data: text.trim(), reason: null, error: null };
-    } catch (err) {
-        if (err.name === 'AbortError') {
-            return { ok: false, data: null, reason: 'timeout', error: 'Gemini API request timed out.' };
+            const data = await response.json();
+            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!text) {
+                return { ok: false, data: null, reason: 'empty_response', error: 'Gemini returned an empty response.' };
+            }
+
+            if (expectJson) {
+                try {
+                    return { ok: true, data: JSON.parse(text), reason: null, error: null };
+                } catch {
+                    return { ok: false, data: null, reason: 'invalid_json', error: 'Gemini returned invalid JSON.' };
+                }
+            }
+
+            return { ok: true, data: text.trim(), reason: null, error: null };
+        } catch (err) {
+            if (err.name === 'AbortError') {
+                lastResult = { ok: false, data: null, reason: 'timeout', error: 'Gemini API request timed out.' };
+            } else {
+                lastResult = { ok: false, data: null, reason: 'network_error', error: err.message || 'Failed to reach Gemini API.' };
+            }
+            if (attempt < maxAttempts && err.name !== 'AbortError') {
+                await new Promise((resolve) => setTimeout(resolve, 800 * attempt));
+                continue;
+            }
+            return lastResult;
+        } finally {
+            clearTimeout(timer);
         }
-        return { ok: false, data: null, reason: 'network_error', error: err.message || 'Failed to reach Gemini API.' };
-    } finally {
-        clearTimeout(timer);
     }
+
+    return lastResult;
 }
 
 async function callGemini(prompt, expectJson = false) {
@@ -135,10 +182,14 @@ function extractFiltersFromNaturalLanguage(rawQuery = '') {
         filters.bathrooms = Number(bathMatch[1]);
     }
 
-    // Max price ("under 75 lakh", "below 1.5 cr", "within 25000")
+    // Max price ("under 75 lakh", "below 1.5 cr", "within 25000", "75 lakh ke andar", "75 lakh tak", "75 lakh se kam")
     const maxPriceMatch = lower.match(/(?:under|below|max|upto|up to|within|less than)\s*(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d+)?)\s*(cr|crore|crores|lakh|lakhs|lac|lacs|l|k)?\b/);
+    const hinglishMaxPriceMatch = lower.match(/(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d+)?)\s*(cr|crore|crores|lakh|lakhs|lac|lacs|l|k)\s*(?:ke\s*)?(?:andar|tak|se\s*kam|se\s*neeche|ke\s*neeche)\b/);
     if (maxPriceMatch) {
         const parsed = parsePriceExpression(maxPriceMatch[1], maxPriceMatch[2]);
+        if (parsed !== undefined) filters.maxPrice = parsed;
+    } else if (hinglishMaxPriceMatch) {
+        const parsed = parsePriceExpression(hinglishMaxPriceMatch[1], hinglishMaxPriceMatch[2]);
         if (parsed !== undefined) filters.maxPrice = parsed;
     }
 
@@ -158,8 +209,9 @@ function extractFiltersFromNaturalLanguage(rawQuery = '') {
     // Extract remaining location/keyword tokens
     let cleaned = lower
         .replace(/(?:under|below|max|upto|up to|within|less than|above|over|min|minimum|more than|from)\s*(?:₹|rs\.?|inr)?\s*\d+(?:\.\d+)?\s*(?:cr|crore|crores|lakh|lakhs|lac|lacs|l|k)?/g, ' ')
+        .replace(/(?:₹|rs\.?|inr)?\s*\d+(?:\.\d+)?\s*(?:cr|crore|crores|lakh|lakhs|lac|lacs|l|k)\s*(?:ke\s*)?(?:andar|tak|se\s*kam|se\s*neeche|ke\s*neeche)\b/g, ' ')
         .replace(/\d+\s*(?:bhk|bed|beds|bedroom|bedrooms|bath|baths|bathroom|bathrooms|sq\.?\s*ft|sqft|square feet)/g, ' ')
-        .replace(/\b(i|want|need|looking|for|a|an|the|in|near|at|around|with|to|and|or|buy|rent|rental|sale|purchase|flats?|apartments?|houses?|villas?|duplex(?:es)?|plots?|land|offices?|shops?|showrooms?|commercial|pg|rooms?|furnished|semi|fully|budget|luxury|modern|spacious|property|properties|space|find|show|suggest|affordable|mujhe|mein|me|chahiye|dikhao|batao|hai|ke|liye|wala|wali|sasta|accha|achha|paas|kahan|kiraya|kiraye|kharidna|khareedna)\b/g, ' ')
+        .replace(/\b(i|want|need|looking|for|a|an|the|in|near|at|around|with|to|and|or|buy|rent|rental|sale|purchase|flats?|apartments?|houses?|villas?|duplex(?:es)?|plots?|land|offices?|shops?|showrooms?|commercial|pg|rooms?|furnished|semi|fully|budget|luxury|modern|spacious|property|properties|space|find|show|suggest|affordable|mujhe|mein|me|par|pe|chahiye|dikhao|batao|hai|ke|ka|ki|se|andar|tak|kam|liye|wala|wali|sasta|accha|achha|paas|kahan|kiraya|kiraye|kharidna|khareedna)\b/g, ' ')
         .replace(/[^\w\s-]/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
@@ -642,7 +694,7 @@ const chatAssistant = async (req, res) => {
         }
 
         // Safe backend error logging without exposing API key
-        console.warn(`[EstateIQ AI] Gemini fallback triggered: model=${GEMINI_MODEL} reason=${geminiResult.reason} status=${geminiResult.status || 'n/a'} error="${geminiResult.error}"`);
+        console.warn(`[EstateIQ AI] Gemini fallback triggered: model=${getGeminiModel()} reason=${geminiResult.reason} status=${geminiResult.status || 'n/a'} error="${geminiResult.error}"`);
 
         // Grounded non-LLM fallback with explicit aiWarning so missing/failed AI is never hidden
         let reply = '';
@@ -656,6 +708,16 @@ const chatAssistant = async (req, res) => {
             reply = '**Carpet area** is the actual usable floor space inside the walls of a flat where you can literally lay a carpet.\n• **Includes:** Bedrooms, living room, kitchen, bathrooms, and internal walls.\n• **Excludes:** Outer walls, balconies, lift, staircase, and lobby.\n• **Example:** If a flat has a 1,200 sq. ft. super built-up area, the carpet area is typically around 850–900 sq. ft.';
         } else if (/\bhome loan\b/.test(lower)) {
             reply = 'A **home loan** is money borrowed from a bank or housing finance company to buy or build a property.\n• **How it works:** You pay a down payment (usually 15–20% of property value), and the lender finances the rest.\n• **Repayment:** You repay the loan in monthly EMIs (principal + interest) over 10–30 years. The property stays as collateral until full repayment.';
+        } else if (/(what is your name|who are you|tumhara naam|aapka naam|naam kya hai)/.test(lower)) {
+            reply = 'I am the **EstateIQ AI Assistant**, your real estate guide built for EstateIQ. I search verified approved properties, calculate plot areas, and explain topics like RERA, carpet area, home loans, and Buy vs Rent decisions.';
+        } else if (/(what can you do|how can you help|kya kar sakte ho|madad)/.test(lower)) {
+            reply = 'Here is what I can help you with right now:\n• Search verified Buy/Rent properties by locality, budget, BHK, or type\n• Calculate plot areas (e.g., "30 × 40 feet plot")\n• Explain RERA, carpet area, home loans, and buying checklists\n• Compare shortlisted listings side by side\n\nAsk me any property question in English, Hindi, or Hinglish!';
+        } else if (/(kya kar r(a|ah|e)|what are you doing|kya chal raha|kaise ho|how are you)/.test(lower)) {
+            reply = 'Main bilkul theek hoon aur aapki property search ya real estate sawalon mein madad karne ke liye ready hoon! Koi specific locality, budget, ya Buy/Rent requirement bataiye.';
+        } else if (/\b(thank you|thanks|thank u|shukriya|dhanyawad)\b/.test(lower)) {
+            reply = 'You are welcome! Whenever you need help searching properties, checking plot areas, or understanding real estate terms, just ask.';
+        } else if (/\b(bye|goodbye|see you|alvida|good night)\b/.test(lower)) {
+            reply = 'Goodbye! Feel free to come back anytime to explore properties on EstateIQ.';
         } else if (/^(hi|hello|hey|namaste|good (morning|afternoon|evening))\b/.test(lower)) {
             reply = 'Hello! I am the EstateIQ Assistant. I can help you with:\n• Searching verified Buy/Rent properties (English, Hindi, or Hinglish)\n• Calculating plot areas (e.g., "30 × 40 feet plot")\n• RERA, carpet area, home loans, documents, and Buy vs Rent guidance\n• Comparing shortlisted listings\n\nWhat are you looking for today?';
         } else if (/\b(document|documents|check before buying|paperwork|registry|checklist)\b/.test(lower)) {

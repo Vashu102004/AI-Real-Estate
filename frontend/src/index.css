@@ -4,11 +4,11 @@
 
 @layer base {
   :root {
-    --eiq-navy: #101D35;
-    --eiq-navy-secondary: #192C4A;
-    --eiq-gold: #C6A46A;
-    --eiq-gold-light: #E8D7B5;
-    --eiq-ivory: #F7F6F2;
+    --eiq-navy: #0C172A;
+    --eiq-navy-secondary: #162540;
+    --eiq-gold: #C2A265;
+    --eiq-gold-light: #E6D5B3;
+    --eiq-ivory: #F8F6F1;
     --eiq-light-bg: #F4F6F8;
     --eiq-text: #172033;
     --eiq-text-muted: #667085;
@@ -22,7 +22,7 @@
   }
 
   body {
-    background-color: #F7F6F2;
+    background-color: #F8F6F1;
     color: #172033;
     font-family: 'Inter', system-ui, sans-serif;
     overflow-x: clip;

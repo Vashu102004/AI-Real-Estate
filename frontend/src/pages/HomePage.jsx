@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   Search,
@@ -24,6 +24,7 @@ import PropertyCard from '../components/property/PropertyCard';
 import PlotCalculator from '../components/property/PlotCalculator';
 import CompareModal from '../components/property/CompareModal';
 import { useAuth } from '../context/AuthContext';
+import { apiRequest } from '../services/api';
 import { normalizeProperty } from '../utils/propertyMapper';
 import {
   DEMO_PROPERTIES,
@@ -101,13 +102,36 @@ export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [comparedIds, setComparedIds] = useState([]);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [liveProperties, setLiveProperties] = useState([]);
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const res = await apiRequest('/properties?limit=12');
+        const list = (res.properties || []).map(normalizeProperty);
+        if (mounted && list.length > 0) setLiveProperties(list);
+      } catch {
+        // Gracefully fall back to clearly labeled demo portfolio
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const normalizedDemos = useMemo(() => DEMO_PROPERTIES.map(normalizeProperty), []);
+  const sourceProperties = liveProperties.length > 0 ? liveProperties : normalizedDemos;
+  const usingLiveListings = liveProperties.length > 0;
 
   const filteredProperties = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return normalizedDemos.filter((item) => {
-      const matchesPurpose = purpose === 'All' || item.purpose === purpose;
+    return sourceProperties.filter((item) => {
+      const matchesPurpose =
+        purpose === 'All' ||
+        ((purpose === 'Buy' || purpose === 'Rent') && item.purpose === purpose) ||
+        (purpose === 'Commercial' && item.category === 'commercial') ||
+        (purpose === 'PG' && item.category === 'rental');
       const matchesCategory = activeCategory === 'all' || item.category === activeCategory;
       const matchesQuery =
         !q ||
@@ -118,11 +142,11 @@ export default function HomePage() {
         item.purpose.toLowerCase().includes(q);
       return matchesPurpose && matchesCategory && matchesQuery;
     });
-  }, [purpose, activeCategory, searchQuery, normalizedDemos]);
+  }, [purpose, activeCategory, searchQuery, sourceProperties]);
 
   const comparedProperties = useMemo(
-    () => normalizedDemos.filter((p) => comparedIds.includes(p.id)),
-    [comparedIds, normalizedDemos]
+    () => sourceProperties.filter((p) => comparedIds.includes(p.id)),
+    [comparedIds, sourceProperties]
   );
 
   const handleToggleCompare = (id) => {
@@ -136,7 +160,8 @@ export default function HomePage() {
   const handleHeroSearch = () => {
     const params = new URLSearchParams();
     if (searchQuery.trim()) params.set('q', searchQuery.trim());
-    if (purpose !== 'All') params.set('listingType', purpose);
+    if (purpose === 'Buy' || purpose === 'Rent') params.set('listingType', purpose);
+    else if (purpose === 'Commercial' || purpose === 'PG') params.set('propertyType', purpose);
     navigate(`/properties?${params.toString()}`);
   };
 
@@ -181,17 +206,19 @@ export default function HomePage() {
           <div className="eiq-glass mx-auto mt-10 max-w-4xl rounded-3xl p-4 sm:p-6">
             {/* Top Mode Tabs + Sell/List Action */}
             <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
-              <div className="inline-flex rounded-xl bg-ivory/95 p-1 shadow-inner">
+              <div className="inline-flex flex-wrap rounded-xl bg-ivory/95 p-1 shadow-inner">
                 {[
                   { id: 'All', label: 'All' },
                   { id: 'Buy', label: 'Buy' },
                   { id: 'Rent', label: 'Rent' },
+                  { id: 'Commercial', label: 'Commercial' },
+                  { id: 'PG', label: 'PG' },
                 ].map((tab) => (
                   <button
                     key={tab.id}
                     type="button"
                     onClick={() => setPurpose(tab.id)}
-                    className={`rounded-lg px-4 py-1.5 text-xs font-semibold transition-all sm:text-sm ${
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all sm:px-3.5 sm:text-sm ${
                       purpose === tab.id
                         ? 'bg-navy-950 text-white shadow-sm'
                         : 'text-ink-700 hover:text-navy-950'
@@ -368,12 +395,16 @@ export default function HomePage() {
       <section id="featured-listings" className="container pb-16">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <Badge variant="brand">Featured Portfolio</Badge>
+            <Badge variant={usingLiveListings ? 'success' : 'brand'}>
+              {usingLiveListings ? 'Live Verified Portfolio' : 'Featured Portfolio'}
+            </Badge>
             <h2 className="mt-2.5 text-2xl font-extrabold text-ink-900 sm:text-3xl">
               Featured Properties in Indore
             </h2>
             <p className="mb-0 mt-1 text-sm text-ink-500">
-              Curated sample listings across residential, commercial, and land segments.
+              {usingLiveListings
+                ? 'Approved listings directly from verified property owners.'
+                : 'Curated sample listings across residential, commercial, and land segments.'}
             </p>
           </div>
 
